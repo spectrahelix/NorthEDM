@@ -2,17 +2,17 @@
 
 _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and on demand with `node scripts/site-audit.mjs`. The weekly run also opens a dated GitHub issue labeled `weekly-audit` so nothing has to be checked by hand._
 
-**Last run:** 2026-11-23 20:09 UTC
+**Last run:** 2026-11-30 21:22 UTC
 **Health:** 🟢 All clear
 
 | Area | Result |
 | :-- | :-- |
 | Features (pages) | **97** routes (12 dynamic) |
 | API endpoints | **146** |
-| Users | **24** total · 0 new (7d) · 7 new (30d) |
-| Latest signup | 2026-11-13 (10d ago) |
+| Users | **25** total · 1 new (7d) · 7 new (30d) |
+| Latest signup | 2026-11-24 (6d ago) |
 | Open bug/feedback reports | 0 of 13 total |
-| Security (npm audit) | 0 critical · 0 high · 10 moderate · 0 low |
+| Security (npm audit) | 0 critical · 0 high · 9 moderate · 0 low |
 | Wiring | ✅ consistent |
 | TypeScript | ✅ clean |
 | Migrations | 109 (latest: `20261118204500_protect_broadcast_identifiers.sql`) |
