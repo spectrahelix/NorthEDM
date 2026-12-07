@@ -2,23 +2,24 @@
 
 _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and on demand with `node scripts/site-audit.mjs`. The weekly run also opens a dated GitHub issue labeled `weekly-audit` so nothing has to be checked by hand._
 
-**Last run:** 2026-11-30 21:22 UTC
-**Health:** 🟢 All clear
+**Last run:** 2026-12-07 21:50 UTC
+**Health:** 🔴 1 critical vulnerability · 🟠 2 high vulnerabilities
 
 | Area | Result |
 | :-- | :-- |
 | Features (pages) | **97** routes (12 dynamic) |
 | API endpoints | **146** |
-| Users | **25** total · 1 new (7d) · 7 new (30d) |
-| Latest signup | 2026-11-24 (6d ago) |
+| Users | **26** total · 1 new (7d) · 5 new (30d) |
+| Latest signup | 2026-12-06 (1d ago) |
 | Open bug/feedback reports | 0 of 13 total |
-| Security (npm audit) | 0 critical · 0 high · 9 moderate · 0 low |
+| Security (npm audit) | 1 critical · 2 high · 9 moderate · 0 low |
 | Wiring | ✅ consistent |
 | TypeScript | ✅ clean |
 | Migrations | 109 (latest: `20261118204500_protect_broadcast_identifiers.sql`) |
 | Env vars referenced | 27 |
 | TODO/FIXME | 0 |
 
+**High/critical advisories:** cross-spawn (critical), tar (high), ws (high)
 
 <sub>FYI (not a problem): 25 env vars aren't set in CI — expected, CI has no Vercel secrets. Full list in docs/SITE_AUDIT.md.</sub>
 
