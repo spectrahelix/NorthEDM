@@ -524,7 +524,7 @@ sharing — browsers stop location when the screen locks.
 > kept by the owner outside the split (`recordSaleSplit` treats it like the
 > service fee). `transferFeeCents()` is the one formula. The
 > Gambia country hub (/marketplace/country/GM) pins these rules; the small
-> `IntlPaymentNote` (owner's wording) sits on /festdash, the FestDash order
+> `IntlPaymentNote` (owner's wording) sits on /festdash/africa, the FestDash order
 > page, store carts, signup, shop-setup and the pass page.
 
 A regional **coordinator** (Gee, The Gambia) signs up local shops, collects
@@ -916,6 +916,15 @@ Currently lights out (update this list when it changes):
 # Project features
 
 ## FestDash — festival delivery network
+**Two public pages (owner, 2026-12-08).** `/festdash` is the US festival page:
+card-rail vendors only, plus the "Get Set Up" walkthrough for customers,
+vendors and runners (its fee numbers are read from `coordinator_program_settings`,
+never typed in). `/festdash/africa` holds everything for coordinator regions
+(The Gambia) and is linked from the US hero; `/festdash/shop-setup` hangs off
+it. Don't put wallet, dalasi or coordinator wording back on `/festdash`. How
+African customers will pay beyond card is undecided, so the Africa page states
+only what checkout does today.
+
 Full spec, current state, data model, state machine, and phased build plan live
 in [`docs/FESTDASH.md`](docs/FESTDASH.md). In short: festival-goers order from a
 vendor set up at their festival, prepay into **escrow**, and a registered
