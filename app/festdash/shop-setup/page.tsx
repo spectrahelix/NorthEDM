@@ -140,7 +140,7 @@ export default function ShopSetupPage() {
   return (
     <main className="min-h-screen px-4 py-8">
       <div className="mx-auto max-w-2xl space-y-6">
-        <BackBar crumbs={[{ label: "FestDash", href: "/festdash" }]} fallback="/festdash" />
+        <BackBar crumbs={[{ label: "FestDash", href: "/festdash" }, { label: "Africa", href: "/festdash/africa" }]} fallback="/festdash/africa" />
 
         {/* Pitch */}
         <div>

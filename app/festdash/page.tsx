@@ -2,16 +2,16 @@ import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { currentShow, type VendorShow } from "@/utils/supabase/user-profiles";
-import { PaymentPaths } from "@/app/components/festdash/PaymentPaths";
-import { isLocalRail } from "@/utils/gambiaPay";
-import { paidLocalVendorIds } from "@/utils/coordinator";
+import { isLocalRail, platformShareBps, RUNNER_FEE_MIN_BPS } from "@/utils/gambiaPay";
+import { loadSplitSettings } from "@/utils/coordinator";
+import { loadFeeSettings } from "@/utils/festdashPass";
 import { festdashListingActive } from "@/utils/billing";
-import { IntlPaymentNote } from "@/app/components/IntlPaymentNote";
+import { formatMoney } from "@/utils/money";
 
 export const metadata = {
-  title: "FestDash / FestEats — Go-Anywhere Local Delivery Network",
+  title: "FestDash / FestEats — Festival Delivery to Your Campsite",
   description:
-    "FestDash (also FestEats) is a go-anywhere local delivery network. No street address needed — order food, crafts, or services and a runner brings it to your campsite, your land, or your village, guided by landmark directions and a live GPS ping. Anywhere on Earth.",
+    "FestDash (also FestEats) is festival delivery. Order food, crafts, or supplies from vendors at your festival and a runner brings it to your campsite, guided by landmark directions and a live GPS ping. No street address needed.",
 };
 
 export default async function FestDashPage() {
@@ -34,13 +34,15 @@ export default async function FestDashPage() {
     return { user, vendorId: (profile?.vendor_id as number | null) ?? null };
   })();
 
-  const [{ user, vendorId: myVendorId }, allFd, runnersRes, deliveriesRes] = await Promise.all([
+  const [{ user, vendorId: myVendorId }, allFd, runnersRes, deliveriesRes, splits, fees] = await Promise.all([
     viewer,
     // One read of festdash_vendors serves the count, the "am I a FestDash
     // vendor" check and the who's-on-FestDash list.
     admin.from("festdash_vendors").select("vendor_id, user_id, is_active"),
     admin.from("festdash_drivers").select("*", { count: "exact", head: true }).eq("is_active", true),
     admin.from("festdash_orders").select("*", { count: "exact", head: true }).eq("status", "delivered"),
+    loadSplitSettings(admin),
+    loadFeeSettings(admin),
   ]);
   const fdRows = (allFd.data ?? []) as { vendor_id: number; user_id: string; is_active: boolean }[];
   const vendorCount = fdRows.length;
@@ -74,17 +76,10 @@ export default async function FestDashPage() {
   const visible = new Set(
     (vRows.data ?? []).filter((v) => v.status === "approved" && v.is_public && !v.suspended_at).map((v) => v.id)
   );
-  // Local-rail shops (coordinator + non-USD currency) are listed only while
-  // their monthly fee is current — the same rule /api/festdash/vendors applies
-  // to the order page. A USD vendor with a coordinator is not fee-gated.
-  const coordVendorIds = (vRows.data ?? []).filter((v) => isLocalRail(v)).map((v) => v.id);
-  if (coordVendorIds.length) {
-    const today = new Date().toISOString().slice(0, 10);
-    const paidSet = await paidLocalVendorIds(admin, coordVendorIds);
-    const subs = [...paidSet].map((vendor_id) => ({ vendor_id }));
-    const paid = new Set((subs ?? []).map((s) => Number(s.vendor_id)));
-    for (const vid of coordVendorIds) if (!paid.has(vid)) visible.delete(vid);
-  }
+  // This is the US page: it lists card-rail shops only. Local-rail shops
+  // (coordinator + non-USD currency) are reached from /festdash/africa and
+  // still appear on the order page through /api/festdash/vendors.
+  for (const v of vRows.data ?? []) if (isLocalRail(v)) visible.delete(v.id);
   // Card-rail vendors need an active monthly FestDash listing (Stripe subscription).
   const cardIds = (vRows.data ?? []).filter((v) => !isLocalRail(v)).map((v) => v.id);
   if (cardIds.length) {
@@ -96,6 +91,56 @@ export default async function FestDashPage() {
     return { vendorId: v.vendor_id as number, name: (nameById.get(v.vendor_id) as string) || "Vendor", cur: currentShow(shows) };
   });
 
+  // Numbers shown in the walkthrough come from the same settings the order
+  // route charges with, so the page can't drift from what checkout does.
+  const pickupKeepPct = 100 - platformShareBps(splits, false) / 100;
+  const deliveredKeepPct = 100 - platformShareBps(splits, true) / 100;
+  const listingFee = formatMoney(splits.subscription_fee_cents, "USD");
+  const serviceFeePct = fees.service_fee_bps / 100;
+  const serviceFeeMin = formatMoney(fees.service_fee_min_cents, "USD");
+  const runnerFeeMinPct = RUNNER_FEE_MIN_BPS / 100;
+  const cheapestPass = [...fees.festdash_passes].sort((a, b) => a.price_cents - b.price_cents)[0];
+
+  const tracks = [
+    {
+      who: "Customers",
+      icon: "🛒",
+      cta: { href: "/festdash/order", label: "Order now" },
+      steps: [
+        { t: "Create your account", d: "Sign up with your email or Google and confirm your email address." },
+        { t: "Pick a vendor and your items", d: "Open the order page, choose a vendor at your festival, and add what you want." },
+        { t: "Tell the runner where you are", d: "Give your camp or zone, a landmark, and drop a pin. You can share your live location while the runner is on the way." },
+        { t: "Pay by card", d: `Your card is held when you order and charged when the order is handed to you. On top of the items: a runner fee (${runnerFeeMinPct}% minimum, all of it goes to the runner) and a ${serviceFeePct}% service fee (${serviceFeeMin} minimum).` },
+        { t: "Give your 4-digit code", d: "The code is the last four digits of your phone number. The runner enters it at handoff and the order is complete." },
+      ],
+    },
+    {
+      who: "Vendors",
+      icon: "🎪",
+      cta: { href: "/festdash/vendor-signup", label: "Apply as a vendor" },
+      steps: [
+        { t: "Create your account", d: "Sign up and confirm your email. Applications are open to verified accounts only." },
+        { t: "Apply", d: "Send the FestDash vendor application. NorthEDM reviews it and tells you when you're approved." },
+        { t: "Start your listing", d: `On your vendor dashboard, start the FestDash listing: ${listingFee} a month by card. Your shop is orderable while the listing is active.` },
+        { t: "Connect your bank account", d: "On the same dashboard, press Set up payouts. Stripe asks for your business details and the bank account your earnings go to. NorthEDM never sees your bank login." },
+        { t: "Add your items", d: "Add items, photos and prices from your dashboard. Leave stock blank for no limit." },
+        { t: "Take orders", d: `New orders appear live on your phone or tablet. Accept or decline in one tap. You keep ${pickupKeepPct}% of a pickup order and ${deliveredKeepPct}% of a delivered order, paid to your bank through Stripe.` },
+      ],
+    },
+    {
+      who: "Runners",
+      icon: "🏃",
+      cta: { href: "/festdash/driver", label: "Register as a runner" },
+      steps: [
+        { t: "Create your account", d: "Sign up and confirm your email." },
+        { t: "Register", d: "Fill in the runner form. NorthEDM switches each runner on by hand before they can see any orders." },
+        { t: "Connect your bank account", d: "On the runner page, connect Stripe so your fees can be paid to your bank." },
+        { t: "Deliver", d: "Claim an accepted order, follow the map to the customer, and enter their 4-digit code at handoff." },
+        { t: "Get paid", d: `You receive the whole runner fee on every delivery: at least ${runnerFeeMinPct}% of the order, more when the customer chooses.` },
+      ],
+    },
+  ];
+
   return (
     <main className="min-h-screen">
       {/* Hero */}
@@ -104,7 +149,7 @@ export default async function FestDashPage() {
         <div className="relative mx-auto max-w-3xl">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-orange-400">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-400" />
-            Now Live · Built for Anywhere on Earth
+            Now Live · Built for Festivals
           </div>
           <h1 className="font-bebas text-6xl tracking-wide text-white md:text-8xl">
             Fest<span className="text-orange-400">Dash</span>
@@ -113,15 +158,14 @@ export default async function FestDashPage() {
             also known as <span className="text-orange-400">Fest</span><span className="text-white">Eats</span>
           </p>
           <p className="mt-4 text-xl text-neutral-300">
-            Local delivery for anywhere on Earth.
+            Festival delivery, straight to your campsite.
           </p>
           <p className="mx-auto mt-3 max-w-xl text-neutral-500">
-            Backwoods campground or a village with no street signs — if someone can
-            point to it, FestDash delivers to it. Food, crafts, services… anything,
-            anywhere.
+            Order food, crafts and supplies from the vendors at your festival.
+            A runner brings it to your camp, so you don&apos;t have to leave it.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2 font-dm-mono text-[11px] uppercase tracking-widest">
-            {["Food", "Crafts", "Services", "Anywhere on Earth"].map((chip) => (
+            {["Food", "Crafts", "Supplies", "Festivals & Campgrounds"].map((chip) => (
               <span
                 key={chip}
                 className="rounded-full border border-orange-500/30 bg-orange-500/5 px-3 py-1 text-orange-300"
@@ -152,61 +196,67 @@ export default async function FestDashPage() {
               >
                 Vendor Dashboard
               </Link>
-            ) : user ? (
+            ) : (
               <Link
                 href="/festdash/vendor-signup"
-                className="rounded-2xl border border-white/10 px-6 py-3 font-semibold text-neutral-500 transition hover:bg-white/5 text-sm"
+                className="rounded-2xl border border-orange-500/40 px-6 py-3 font-semibold text-orange-300 transition hover:bg-orange-500/10"
               >
                 Join as Vendor
               </Link>
-            ) : null}
-            <Link
-              href="/festdash/shop-setup"
-              className="rounded-2xl border border-orange-500/40 px-6 py-3 text-sm font-semibold text-orange-300 transition hover:bg-orange-500/10"
+            )}
+            <a
+              href="#get-set-up"
+              className="rounded-2xl border border-white/15 px-6 py-3 font-semibold text-neutral-300 transition hover:bg-white/5"
             >
-              Set up your shop →
+              How to get set up ↓
+            </a>
+          </div>
+          <div className="mt-6 flex justify-center">
+            <Link
+              href="/festdash/africa"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.03] px-4 py-2 text-sm text-neutral-300 transition hover:border-orange-500/40 hover:text-orange-300"
+            >
+              <span aria-hidden>🌍</span> In Africa? Use FestDash Africa →
             </Link>
           </div>
-          <div className="mt-4 flex justify-center"><IntlPaymentNote /></div>
         </div>
       </section>
 
-      {/* Built for anywhere — the connectivity thesis */}
+      {/* Why it works at a festival */}
       <section className="border-b border-white/10 px-6 py-20">
         <div className="mx-auto max-w-5xl">
           <div className="text-center">
             <p className="font-dm-mono text-xs uppercase tracking-[0.3em] text-orange-400">
-              Connectivity is the whole idea
+              Made for festival grounds
             </p>
             <h2 className="mt-3 font-bebas text-5xl tracking-wide text-white">
               No street address? No problem.
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-neutral-400">
-              Every delivery app on Earth stops where the mailing addresses stop.
-              FestDash doesn&apos;t. It finds people by <span className="text-neutral-200">landmark</span>,
-              a <span className="text-neutral-200">site photo</span>, and a
-              <span className="text-neutral-200"> live GPS ping</span> — then confirms
-              handoff with a 4-digit code. That means it works where nothing else
-              reaches.
+              A campsite has no mailing address, so ordinary delivery apps
+              can&apos;t find it. FestDash finds you by <span className="text-neutral-200">landmark</span>,
+              a <span className="text-neutral-200">map pin</span>, and a
+              <span className="text-neutral-200"> live GPS ping</span>, then confirms
+              handoff with a 4-digit code.
             </p>
           </div>
 
           <div className="mt-12 grid gap-6 md:grid-cols-3">
             {[
               {
-                icon: "🌍",
-                title: "Anywhere",
-                desc: "A festival campground, a backwoods holler, a village square, a block party. If you can describe it, a runner can reach it — anywhere in the world.",
+                icon: "🏕️",
+                title: "To your campsite",
+                desc: "Camp name, zone, a flag, a tent colour. If you can describe it, a runner can reach it, with a live map to guide them.",
               },
               {
-                icon: "📦",
-                title: "Anything",
-                desc: "Food, crafts, goods, services. Any vendor, any order, brought straight to the customer. FestEats for the food; FestDash for everything else.",
+                icon: "💳",
+                title: "Paid safely",
+                desc: "Your card is held when you order and charged only when the order is in your hands. Vendors and runners are paid through Stripe.",
               },
               {
-                icon: "🧭",
-                title: "No infrastructure needed",
-                desc: "No addresses, no street signs, no problem. Landmark directions, a photo, a live location ping, and a handoff code do all the work.",
+                icon: "🔢",
+                title: "Confirmed by code",
+                desc: "Every handoff is confirmed with your 4-digit code, so an order can't be marked delivered without you.",
               },
             ].map((c) => (
               <div
@@ -219,31 +269,6 @@ export default async function FestDashPage() {
               </div>
             ))}
           </div>
-
-          <p className="mx-auto mt-10 max-w-2xl text-center font-dm-mono text-sm text-neutral-500">
-            From a muddy campground in the Poconos to a mountain village with no
-            postal code — <span className="text-orange-300">if it&apos;s local, it&apos;s deliverable.</span>
-          </p>
-        </div>
-      </section>
-
-      {/* Shop owners — the walkthrough (coordinator regions) */}
-      <section className="mx-auto max-w-5xl px-6 pb-4">
-        <div className="rounded-3xl border border-orange-500/25 bg-gradient-to-br from-orange-950/30 to-transparent p-8 md:flex md:items-center md:justify-between md:gap-8">
-          <div className="max-w-xl">
-            <p className="font-dm-mono text-xs uppercase tracking-widest text-orange-400">Own a shop?</p>
-            <h2 className="mt-1 font-bebas text-4xl tracking-wide text-white">Put your shop on FestDash</h2>
-            <p className="mt-2 text-neutral-400">
-              Create your account, tell us what you sell and where you want to be paid, and your local coordinator takes it from there.
-              Customers order on the site or WhatsApp and pay by Wave, QMoney or Afrimoney before anything is cooked or sent. You keep 90% of pickup orders and 80% of delivered orders; the runner is paid by the customer on top.
-            </p>
-          </div>
-          <Link
-            href="/festdash/shop-setup"
-            className="mt-6 inline-flex shrink-0 rounded-2xl bg-orange-500 px-6 py-3 font-semibold text-white transition hover:bg-orange-400 md:mt-0"
-          >
-            Start the walkthrough →
-          </Link>
         </div>
       </section>
 
@@ -252,20 +277,20 @@ export default async function FestDashPage() {
         <h2 className="mb-2 text-center font-bebas text-4xl tracking-wide text-white">
           How It Works
         </h2>
-        <p className="mb-12 text-center text-neutral-500">For customers — at a festival, a campground, or your hometown</p>
+        <p className="mb-12 text-center text-neutral-500">For customers at a festival or campground</p>
         <div className="grid gap-6 md:grid-cols-4">
           {[
             {
               step: "01",
               icon: "🎪",
               title: "Pick your place",
-              desc: "A festival, a campground, or your own town — choose where you are from the FestDash network.",
+              desc: "Choose a vendor set up at your festival or campground.",
             },
             {
               step: "02",
               icon: "📍",
               title: "Share your spot",
-              desc: "Drop a landmark, snap a photo, and share a live location ping — no street address required.",
+              desc: "Give a landmark, drop a pin, and share a live location ping. No street address required.",
             },
             {
               step: "03",
@@ -277,7 +302,7 @@ export default async function FestDashPage() {
               step: "04",
               icon: "🏕️",
               title: "Receive delivery",
-              desc: "A runner brings it straight to you during your window — confirmed with your 4-digit code.",
+              desc: "A runner brings it straight to you during your window, confirmed with your 4-digit code.",
             },
           ].map((s) => (
             <div
@@ -291,7 +316,52 @@ export default async function FestDashPage() {
             </div>
           ))}
         </div>
-        <PaymentPaths audience="customer" className="mt-10" />
+        {cheapestPass && (
+          <p className="mx-auto mt-10 max-w-2xl text-center text-sm text-neutral-500">
+            Ordering all weekend? A <Link href="/festdash/pass" className="text-orange-300 underline underline-offset-4">FestDash pass</Link> removes
+            the service fee for its whole length, from {formatMoney(cheapestPass.price_cents, "USD")}.
+          </p>
+        )}
+      </section>
+
+      {/* Step-by-step setup for each kind of user */}
+      <section id="get-set-up" className="scroll-mt-24 border-y border-white/10 bg-white/[0.02] px-6 py-20">
+        <div className="mx-auto max-w-5xl">
+          <h2 className="mb-2 text-center font-bebas text-4xl tracking-wide text-white">Get Set Up</h2>
+          <p className="mb-12 text-center text-neutral-500">New here? Follow the steps for what you want to do.</p>
+          <div className="grid gap-6 lg:grid-cols-3">
+            {tracks.map((tr) => (
+              <div key={tr.who} className="flex flex-col rounded-2xl border border-white/10 bg-neutral-950/60 p-6">
+                <div className="mb-4 flex items-center gap-3">
+                  <span className="text-3xl" aria-hidden>{tr.icon}</span>
+                  <h3 className="font-bebas text-3xl tracking-wide text-white">{tr.who}</h3>
+                </div>
+                <ol className="flex-1 space-y-4">
+                  {tr.steps.map((s, i) => (
+                    <li key={s.t} className="flex gap-3">
+                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-500/15 font-dm-mono text-xs text-orange-300">{i + 1}</span>
+                      <div>
+                        <p className="font-semibold text-white">{s.t}</p>
+                        <p className="mt-0.5 text-sm leading-relaxed text-neutral-400">{s.d}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <Link
+                  href={tr.cta.href}
+                  className="mt-6 inline-flex justify-center rounded-2xl border border-orange-500/40 px-5 py-2.5 font-semibold text-orange-300 transition hover:bg-orange-500/10"
+                >
+                  {tr.cta.label} →
+                </Link>
+              </div>
+            ))}
+          </div>
+          {!user && (
+            <p className="mt-8 text-center text-sm text-neutral-500">
+              Every path starts with an account. <Link href="/signup?next=/festdash" className="text-orange-300 underline underline-offset-4">Create one here</Link>.
+            </p>
+          )}
+        </div>
       </section>
 
       {/* Active FestDash vendors. The section and its button stay even when
@@ -299,7 +369,7 @@ export default async function FestDashPage() {
           there is always a way to the vendor list. */}
       <section className="mx-auto max-w-5xl px-6 py-16">
           <h2 className="text-center font-bebas text-4xl tracking-wide">On FestDash Now</h2>
-          <p className="mt-2 text-center text-neutral-400">Vendors delivering through FestDash — and where to find them.</p>
+          <p className="mt-2 text-center text-neutral-400">Vendors delivering through FestDash, and where to find them.</p>
         {activeVendors.length > 0 ? (
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {activeVendors.map((v) => (
@@ -325,7 +395,7 @@ export default async function FestDashPage() {
             </div>
         ) : (
           <p className="mx-auto mt-8 max-w-md rounded-2xl border border-white/10 bg-white/[0.02] px-6 py-8 text-center text-sm text-neutral-500">
-            No vendors are delivering right now — check back soon.
+            No vendors are delivering right now. Check back soon.
           </p>
         )}
         <div className="mt-8 flex justify-center">
@@ -350,18 +420,17 @@ export default async function FestDashPage() {
                 Sell anything, deliver anywhere
               </h2>
               <p className="mb-4 text-neutral-400">
-                Food, crafts, goods, services — whatever you sell, FestDash adds
+                Food, crafts, goods, services. Whatever you sell, FestDash adds
                 delivery on top of your existing setup. When an order comes in, it
-                pops up right on your tablet — accept or decline in one tap. Your
-                assigned runner handles the rest, from a festival field to your own
-                main street.
+                pops up right on your tablet. Accept or decline in one tap. Your
+                assigned runner handles the rest.
               </p>
               <ul className="space-y-2 text-sm text-neutral-400">
                 {[
-                  "Works alongside any existing POS — no new hardware",
+                  "Works alongside any existing POS, no new hardware",
                   "Orders appear live on your tablet as they come in",
                   "One-tap accept / decline per order",
-                  "Your runner is pre-assigned — you don't manage logistics",
+                  "Your runner is pre-assigned, so you don't manage logistics",
                   "Take FestDash to every event you attend",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2">
@@ -382,12 +451,6 @@ export default async function FestDashPage() {
                   className="inline-flex rounded-2xl border border-orange-500/40 px-6 py-3 font-semibold text-orange-300 transition hover:bg-orange-500/10"
                 >
                   Become a Promoter →
-                </Link>
-                <Link
-                  href="/festdash/shop-setup"
-                  className="inline-flex rounded-2xl border border-white/10 px-6 py-3 font-semibold text-neutral-300 transition hover:bg-white/5"
-                >
-                  Shop owners: set up your shop →
                 </Link>
                 <Link
                   href="/promote/dashboard"
