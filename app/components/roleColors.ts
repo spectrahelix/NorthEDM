@@ -31,7 +31,8 @@ export type TagKey =
   | "driver"
   | "promoter"
   | "artisan"
-  | "forager";
+  | "forager"
+  | "first_responder";
 
 export const TAG_CONFIG: Record<
   TagKey,
@@ -47,12 +48,14 @@ export const TAG_CONFIG: Record<
   promoter:        { label: "Promoter",    color: "#E8FF47", glyph: "✦", flag: "is_promoter" },
   artisan:         { label: "Artisan",     color: "#FFC93C", glyph: "◈", flag: "is_artisan" },
   forager:         { label: "Forager",     color: "#7FFF6E", glyph: "❦", flag: "is_forager" },
+  // Sees and answers Rescue requests (owner, 2026-12-08). Admin-granted only.
+  first_responder: { label: "First Responder", color: "#FF6B6B", glyph: "✚", flag: "is_first_responder" },
 };
 
 // "verified" is no longer shown (owner, 2026-11-05): an approved rank or tag
 // already says it. The sign-up gate is the confirmed email, not this flag.
 export const TAG_ORDER: TagKey[] = [
-  "founder", "vendor", "marketplace", "festdash_vendor", "driver", "promoter", "artisan", "forager",
+  "founder", "vendor", "marketplace", "festdash_vendor", "driver", "promoter", "artisan", "forager", "first_responder",
 ];
 
 /** Tags an admin (or a moderator, for merchant/promoter) can give, in editor order, with what each one does. */
@@ -65,6 +68,7 @@ export const MEMBER_TAGS = [
   { key: "artisan", tag: "artisan", help: "Approved artisan." },
   { key: "forager", tag: "forager", help: "Forager badge." },
   { key: "founder", tag: "founder", help: "Founding vendor badge." },
+  { key: "first_responder", tag: "first_responder", help: "Medical or security staff. Sees Rescue requests on the dispatch console." },
 ] as const satisfies readonly { key: string; tag: TagKey; help: string }[];
 export type MemberTag = (typeof MEMBER_TAGS)[number]["key"];
 /** Tags a site moderator may give or take (non-admins only). */

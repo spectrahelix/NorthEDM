@@ -41,7 +41,7 @@ export async function GET() {
 
   const { data: profiles, error: profilesError } = await adminClient
     .from("user_profiles")
-    .select("id, display_name, username, avatar_url, role, created_at, is_founder, is_vendor, is_marketplace, is_festdash_vendor, is_promoter, is_artisan, is_driver, is_forager, extra_ranks, is_site_moderator, vendor_id")
+    .select("id, display_name, username, avatar_url, role, created_at, is_founder, is_vendor, is_marketplace, is_festdash_vendor, is_promoter, is_artisan, is_driver, is_forager, is_first_responder, extra_ranks, is_site_moderator, vendor_id")
     .order("created_at", { ascending: false });
 
   if (profilesError) {
@@ -98,6 +98,7 @@ export async function GET() {
       is_artisan?: boolean;
       is_driver?: boolean;
       is_forager?: boolean;
+      is_first_responder?: boolean;
       extra_ranks?: string[] | null;
       is_site_moderator?: boolean;
       vendor_id?: number | null;

@@ -935,6 +935,30 @@ Recommended integrations: **Stripe Connect** (escrow + vendor payouts — note
 GoDaddy/Square don't fit this) and **Mapbox** (live map). Read the doc before
 working on FestDash.
 
+## Rescue button (2026-12-08)
+`/rescue` (in the main nav and on the FestDash hero): a signed-in person picks
+medical / unsafe / lost / other, presses the button, and their GPS position goes
+to the response team. `/rescue/dispatch` is the responder console (live list,
+`LiveMap` with a route to the person, **I'm responding**, **Mark resolved**).
+Routes: `/api/rescue` (status + send), `/api/rescue/[id]` (location, cancel,
+acknowledge, resolve), `/api/rescue/dispatch` (the console's poll). Helpers in
+`utils/rescue.ts`. Tables `rescue_requests` and `rescue_responders` have no
+end-user grant at all: service role only, the routes are the access rule.
+- **Responders** = the **First Responder** tag (`is_first_responder`, given in
+  /admin/users like any tag) or an admin. The requester's phone number is
+  returned only by the dispatch poll.
+- **On duty** = a responder's console polled within `ON_DUTY_MS` (3 min). The
+  button is offered, and `POST /api/rescue` accepts, **only while someone is on
+  duty** — a request must never go to an empty room. Don't remove that gate.
+- "Call 911" is on screen in every state of `/rescue`. Keep it.
+- `POST /api/rescue` is deliberately **not** behind `shieldForm`: its timing
+  trap refuses anything sent in under 2.5 s. The guards are sign-in and one
+  live request per person (unique index).
+- A request without GPS is accepted when the person describes where they are.
+- Not built yet (owner pinned, 2026-12-08): the **Harm Reductionist** tag and
+  how people are vouched for it; per-event scoping (today every responder sees
+  every request); a text-message fallback; an all-requests overview map.
+
 ## Apps and Tools — Astrology and Hebrew Numerology Calculator (2026-11-03)
 `/apps-and-tools` (menu entry **Apps and Tools**; tools listed in
 `app/apps-and-tools/tools.ts`) and `/apps-and-tools/astrology-hebrew-numerology`.

@@ -231,6 +231,16 @@ export async function notifyWalletIssue(opts: { title: string; message: string }
   ]);
 }
 
+/** A Rescue request was sent (owner copy; responders are told in-app by /api/rescue). */
+export async function notifyRescueRequest(opts: { title: string; message: string }) {
+  const path = "/rescue/dispatch";
+  const url = SITE_URL ? `${SITE_URL}${path}` : path;
+  await Promise.allSettled([
+    emailOwner(`🆘 ${opts.title}`, `${opts.message}\n\nDispatch console: ${url}`),
+    pushOwner(opts.title, opts.message.slice(0, 180), url),
+  ]);
+}
+
 /** A shopper asked the NorthEDM brand shop for an item / quantity not on sale — email + phone push + in-app. */
 export async function notifyProductRequest(opts: { item: string; quantity: number; note?: string | null; who: string; path: string }) {
   const message = `${opts.who} asked for ${opts.quantity} × ${opts.item}${opts.note ? ` — "${opts.note}"` : ""}.`;

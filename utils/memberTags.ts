@@ -20,6 +20,7 @@ const FLAG: Record<Exclude<MemberTag, "merchant" | "promoter">, string> = {
   artisan: "is_artisan",
   forager: "is_forager",
   founder: "is_founder",
+  first_responder: "is_first_responder",
 };
 
 export function isMemberTag(t: unknown): t is MemberTag {
