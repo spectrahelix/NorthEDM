@@ -24,6 +24,7 @@ type AdminUser = {
   is_artisan?: boolean;
   is_driver?: boolean;
   is_forager?: boolean;
+  is_first_responder?: boolean;
   extra_ranks?: string[] | null;
   is_site_moderator?: boolean;
   email_confirmed_at?: string | null;
@@ -43,11 +44,13 @@ function holds(u: AdminUser, t: MemberTag): boolean {
     case "artisan": return !!u.is_artisan;
     case "forager": return !!u.is_forager;
     case "founder": return !!u.is_founder;
+    case "first_responder": return !!u.is_first_responder;
   }
 }
 const FIELD_OF: Record<MemberTag, keyof AdminUser> = {
   merchant: "is_marketplace", promoter: "is_promoter", festdash_vendor: "is_festdash_vendor", vendor: "is_vendor",
   driver: "is_driver", artisan: "is_artisan", forager: "is_forager", founder: "is_founder",
+  first_responder: "is_first_responder",
 };
 /** Public = approved, listed, and not switched off (lights out). */
 function shopState(shop: Shop): "public" | "hidden" | "unlisted" {

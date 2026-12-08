@@ -97,4 +97,13 @@ export const NAV_LINKS: NavLink[] = [
     border: "rgba(251,146,60,0.35)",
     bold: true,
   },
+  // Rescue (owner, 2026-12-08): the help button has to be one tap from anywhere.
+  {
+    href: "/rescue",
+    label: "🆘 Rescue",
+    color: "#FF6B6B",
+    bg: "rgba(255,107,107,0.12)",
+    border: "rgba(255,107,107,0.45)",
+    bold: true,
+  },
 ];
