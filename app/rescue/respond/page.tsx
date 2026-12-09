@@ -157,6 +157,9 @@ export default function RespondPage() {
               <label className="block">
                 <span className={label}>Festival name, place and dates</span>
                 <input value={festivalText} onChange={(e) => setFestivalText(e.target.value)} maxLength={160} className={input} placeholder="e.g. Lost Lands, Thornville OH, Sept 2027" />
+                <span className="mt-1 block text-xs text-neutral-500">
+                  Run the festival yourself? <Link href="/fest/add" className="text-[#7DD3FC] underline underline-offset-4">Add it to NorthEDM</Link> first, then your whole team can pick it here.
+                </span>
               </label>
             )}
             <label className="block">

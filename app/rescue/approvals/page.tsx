@@ -10,7 +10,7 @@ import Link from "next/link";
 type Row = {
   id: string; role: string; organization: string | null; note: string | null; status: string;
   created_at: string; decided_at: string | null; name: string; username: string | null;
-  festival: string | null; festival_typed: string | null; decided_by: string | null;
+  festival: string | null; festival_typed: string | null; decided_by: string | null; organisers?: string[];
   email?: string | null; phone?: string | null;
 };
 type Festival = { id: string; name: string; when: string };
@@ -87,6 +87,9 @@ export default function ApprovalsPage() {
               <p className="mt-1 text-sm text-neutral-300">
                 Festival: {a.festival ?? (a.festival_typed ? `"${a.festival_typed}" (typed, not on the list)` : "any festival")}
               </p>
+              {a.organisers && a.organisers.length > 0 && (
+                <p className="mt-1 text-sm text-neutral-400">Festival organiser on NorthEDM: {a.organisers.join("; ")}. Check with them if you&apos;re unsure.</p>
+              )}
               {a.note && <p className="mt-2 text-sm text-neutral-400">&ldquo;{a.note}&rdquo;</p>}
               <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 {a.email && <a href={`mailto:${a.email}`} className="text-[#7DD3FC] underline underline-offset-4">{a.email}</a>}

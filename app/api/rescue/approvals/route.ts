@@ -38,6 +38,11 @@ export async function GET() {
   const rows = [...(pending ?? []), ...(decided ?? [])];
   const userIds = [...new Set(rows.flatMap((r) => [r.user_id, r.decided_by]).filter(Boolean))] as string[];
   const eventIds = [...new Set(rows.map((r) => r.event_id).filter(Boolean))] as string[];
+  // Each festival's organiser on NorthEDM, so an approver knows who to check a claim with.
+  const { data: orgs } = eventIds.length
+    ? await admin.from("event_organizers").select("event_id, user_id, organization").in("event_id", eventIds)
+    : { data: [] as { event_id: string; user_id: string; organization: string | null }[] };
+  for (const o of orgs ?? []) if (!userIds.includes(o.user_id as string)) userIds.push(o.user_id as string);
   const [{ data: profs }, { data: evs }, emails] = await Promise.all([
     userIds.length ? admin.from("user_profiles").select("id, display_name, username").in("id", userIds) : Promise.resolve({ data: [] as { id: string; display_name: string | null; username: string | null }[] }),
     eventIds.length ? admin.from("local_events").select("id, name").in("id", eventIds) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
@@ -46,6 +51,8 @@ export async function GET() {
   const prof = new Map((profs ?? []).map((p) => [p.id as string, p]));
   const eventName = new Map((evs ?? []).map((e) => [e.id as string, e.name as string]));
   const emailOf = new Map(emails);
+  const organisersOf = (eventId: string | null) => (orgs ?? []).filter((o) => o.event_id === eventId)
+    .map((o) => `${prof.get(o.user_id as string)?.display_name || "Member"}${o.organization ? `, ${o.organization}` : ""}`);
   const shape = (r: (typeof rows)[number]) => ({
     id: r.id, role: RESPONDER_ROLE_LABEL[r.role as ResponderRole] ?? r.role, organization: r.organization, note: r.note,
     status: r.status, created_at: r.created_at, decided_at: r.decided_at,
@@ -53,6 +60,7 @@ export async function GET() {
     username: prof.get(r.user_id as string)?.username ?? null,
     festival: r.event_id ? eventName.get(r.event_id as string) ?? "A festival" : null,
     festival_typed: r.event_id ? null : r.event_text,
+    organisers: r.event_id ? organisersOf(r.event_id as string) : [],
     decided_by: r.decided_by ? prof.get(r.decided_by as string)?.display_name ?? null : null,
     // Contact details only for applications still waiting on a decision.
     ...(r.status === "pending" ? { email: emailOf.get(r.user_id as string) ?? null, phone: r.phone } : {}),

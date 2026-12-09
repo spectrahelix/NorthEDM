@@ -231,6 +231,19 @@ export async function notifyWalletIssue(opts: { title: string; message: string }
   ]);
 }
 
+/** A festival organiser submitted their festival: owner + every admin, all channels. */
+export async function notifyFestivalSubmission(opts: { who: string; email?: string | null; festival: string; where: string; when: string; organization: string }) {
+  const path = "/fest/approvals";
+  const url = SITE_URL ? `${SITE_URL}${path}` : path;
+  const who = opts.email ? `${opts.who} (${opts.email})` : opts.who;
+  const message = `Festival submitted: ${opts.festival} — ${opts.where}, ${opts.when}. From ${who}, ${opts.organization}. It isn't public until you approve it.`;
+  await Promise.allSettled([
+    notifyAdminsInApp("festival_submission", message, path),
+    emailOwner(`🎪 Festival submitted — ${opts.festival}`, `${message}\n\nApprove or decline: ${url}`),
+    pushOwner("Festival submitted", `${opts.festival} — ${opts.where}`.slice(0, 180), url),
+  ]);
+}
+
 /** Someone applied for the First Responder tag (owner copy; approvers get the bell from /api/rescue/apply). */
 export async function notifyResponderApplication(opts: { who: string; email?: string | null; role: string; organization: string; festival: string }) {
   const path = "/rescue/approvals";
