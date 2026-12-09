@@ -231,6 +231,18 @@ export async function notifyWalletIssue(opts: { title: string; message: string }
   ]);
 }
 
+/** Someone applied for the First Responder tag (owner copy; approvers get the bell from /api/rescue/apply). */
+export async function notifyResponderApplication(opts: { who: string; email?: string | null; role: string; organization: string; festival: string }) {
+  const path = "/rescue/approvals";
+  const url = SITE_URL ? `${SITE_URL}${path}` : path;
+  const who = opts.email ? `${opts.who} (${opts.email})` : opts.who;
+  const message = `${who} applied to be a First Responder: ${opts.role}, ${opts.organization}, for ${opts.festival}. They can't see any Rescue request until approved.`;
+  await Promise.allSettled([
+    emailOwner(`✚ First Responder application — ${opts.who}`, `${message}\n\nApprove or decline: ${url}`),
+    pushOwner("First Responder application", `${opts.who} — ${opts.role}, ${opts.festival}`.slice(0, 180), url),
+  ]);
+}
+
 /** A Rescue request was sent (owner copy; responders are told in-app by /api/rescue). */
 export async function notifyRescueRequest(opts: { title: string; message: string }) {
   const path = "/rescue/dispatch";

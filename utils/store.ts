@@ -10,6 +10,7 @@ export const RESERVED_SLUGS = new Set([
   "messages", "login", "signup", "avatar", "portfolio", "privacy", "terms",
   "feedback", "requests", "offline", "quote", "h", "store", "wook-world",
   "reset-password", "forgot-password", "verify-email", "links", "apps-and-tools",
+  "rescue", "fest",
 ]);
 
 export function storeAdminClient(): SupabaseClient {

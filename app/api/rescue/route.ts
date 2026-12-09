@@ -2,9 +2,14 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { serviceClient } from "@/utils/coordinator";
 import { notifyRescueRequest } from "@/utils/alerts";
-import { FRESH_MS, KIND_LABEL, LIVE_STATUSES, RESCUE_KINDS, isResponder, onDutyCount, responderIds, validPoint, type RescueKind } from "@/utils/rescue";
+import { emailUser, userEmailById } from "@/utils/notifyEmail";
+import { activeCheckin, eventsOnNow } from "@/utils/checkin";
+import { FRESH_MS, KIND_LABEL, LIVE_STATUSES, RESCUE_KINDS, isResponder, onDutyCountFor, responderIdsFor, validPoint, type RescueKind } from "@/utils/rescue";
 
 /**
+ * A request belongs to the festival its sender is checked in to, and goes to
+ * that festival's responders (utils/rescue.ts has the rule).
+ *
  * GET   what the rescue page needs: is anyone on duty, the caller's live
  *       request (with the responder's name and position once one has taken
  *       it), and whether the caller is a responder.
@@ -17,9 +22,13 @@ export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const admin = serviceClient();
-  const onDuty = await onDutyCount(admin);
-  if (!user) return NextResponse.json({ signedIn: false, onDuty, active: null, isResponder: false });
+  if (!user) {
+    return NextResponse.json({ signedIn: false, onDuty: await onDutyCountFor(admin, null), active: null, isResponder: false, event: null, events: [] });
+  }
 
+  const [checkin, onNow] = await Promise.all([activeCheckin(admin, user.id), eventsOnNow(admin)]);
+  const eventId = checkin?.event.id ?? null;
+  const onDuty = await onDutyCountFor(admin, eventId);
   const [{ data: req }, responder] = await Promise.all([
     admin.from("rescue_requests")
       .select("id, kind, note, status, lat, lng, created_at, acknowledged_at, responder_id")
@@ -37,6 +46,9 @@ export async function GET() {
   }
   return NextResponse.json({
     signedIn: true, onDuty, isResponder: responder,
+    event: checkin ? { id: checkin.event.id, name: checkin.event.name } : null,
+    // Events running now, so someone who hasn't checked in can say where they are.
+    events: onNow.slice(0, 30).map((e) => ({ id: e.id, name: e.name, city: e.city })),
     active: req ? { id: req.id, kind: req.kind, note: req.note, status: req.status, lat: req.lat, lng: req.lng, created_at: req.created_at, acknowledged_at: req.acknowledged_at, responder: responderInfo } : null,
   });
 }
@@ -59,15 +71,19 @@ export async function POST(req: Request) {
   const { data: existing } = await admin.from("rescue_requests").select("id").eq("user_id", user.id).in("status", LIVE_STATUSES).maybeSingle();
   if (existing) return NextResponse.json({ ok: true, id: existing.id, existing: true });
 
+  // The festival this belongs to: where the sender is checked in.
+  const checkin = await activeCheckin(admin, user.id);
+  const eventId = checkin?.event.id ?? null;
+
   // Never accept a request nobody will see.
-  if ((await onDutyCount(admin)) === 0) {
+  if ((await onDutyCountFor(admin, eventId)) === 0) {
     return NextResponse.json({ error: "No response team is on duty right now. Call 911, or find festival staff." }, { status: 503 });
   }
 
   const now = new Date().toISOString();
   const accuracy = Number(body.accuracy);
   const { data: created, error } = await admin.from("rescue_requests").insert({
-    user_id: user.id, kind, note, callback_phone: phone,
+    user_id: user.id, kind, note, callback_phone: phone, event_id: eventId,
     lat: point?.lat ?? null, lng: point?.lng ?? null,
     accuracy_m: point && Number.isFinite(accuracy) ? accuracy : null,
     location_updated_at: point ? now : null,
@@ -83,11 +99,20 @@ export async function POST(req: Request) {
 
   const { data: prof } = await admin.from("user_profiles").select("display_name").eq("id", user.id).maybeSingle();
   const who = (prof?.display_name as string) || "A member";
-  const message = `RESCUE: ${KIND_LABEL[kind]} — ${who}${note ? `: "${note.slice(0, 140)}"` : ""}`;
-  const ids = await responderIds(admin);
+  const at = checkin ? ` at ${checkin.event.name}` : "";
+  const message = `RESCUE${at}: ${KIND_LABEL[kind]} — ${who}${note ? `: "${note.slice(0, 140)}"` : ""}`;
+  // Tell everyone who can see it: the bell for all of them, and an email to
+  // the festival's own responders (the owner is told by notifyRescueRequest).
+  const ids = await responderIdsFor(admin, eventId);
+  const emails = (await Promise.all(ids.slice(0, 60).map((id) => userEmailById(admin, id)))).filter(Boolean) as string[];
   await Promise.allSettled([
     ids.length ? admin.from("notifications").insert(ids.map((id) => ({ user_id: id, type: "rescue_request", message, link: "/rescue/dispatch" }))) : Promise.resolve(),
-    notifyRescueRequest({ title: `Rescue: ${KIND_LABEL[kind]}`, message: `${who}${note ? ` — ${note.slice(0, 140)}` : ""}` }),
+    notifyRescueRequest({ title: `Rescue${at}: ${KIND_LABEL[kind]}`, message: `${who}${note ? ` — ${note.slice(0, 140)}` : ""}` }),
+    ...emails.map((to) => emailUser(to, `🆘 Rescue request${at}: ${KIND_LABEL[kind]}`, {
+      heading: `Rescue request${at}`,
+      intro: `${who} needs help: ${KIND_LABEL[kind]}.${note ? ` They wrote: "${note.slice(0, 300)}"` : ""} Open the dispatch console to see their location and respond.`,
+      cta: { label: "Open dispatch console", path: "/rescue/dispatch" },
+    })),
   ]);
   return NextResponse.json({ ok: true, id: created.id });
 }

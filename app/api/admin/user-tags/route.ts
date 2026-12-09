@@ -9,6 +9,7 @@ const LEGACY: Record<string, string> = {
   is_marketplace: "merchant", is_promoter: "promoter", is_festdash_vendor: "festdash_vendor", is_vendor: "vendor",
   is_driver: "driver", is_artisan: "artisan", is_forager: "forager", is_founder: "founder",
   is_first_responder: "first_responder",
+  is_rescue_coordinator: "rescue_coordinator",
 };
 
 export async function POST(req: Request) {

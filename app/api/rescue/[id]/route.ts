@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { serviceClient } from "@/utils/coordinator";
 import { notifyUserInApp } from "@/utils/notifyEmail";
-import { LIVE_STATUSES, isResponder, validPoint } from "@/utils/rescue";
+import { LIVE_STATUSES, canSee, responderScope, validPoint } from "@/utils/rescue";
 
 /**
  * POST { action } on one rescue request.
@@ -15,7 +15,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const admin = serviceClient();
-  const { data: row } = await admin.from("rescue_requests").select("id, user_id, status, responder_id").eq("id", id).maybeSingle();
+  const { data: row } = await admin.from("rescue_requests").select("id, user_id, status, responder_id, event_id").eq("id", id).maybeSingle();
   if (!row) return NextResponse.json({ error: "Not found." }, { status: 404 });
 
   const body = await req.json().catch(() => ({}));
@@ -40,7 +40,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   if (action === "acknowledge" || action === "resolve") {
-    if (!(await isResponder(admin, user.id))) return NextResponse.json({ error: "Responders only." }, { status: 403 });
+    // Only a responder who is shown this request (their festival, or general) may act on it.
+    if (!canSee(await responderScope(admin, user.id), row.event_id as string | null)) return NextResponse.json({ error: "Responders only." }, { status: 403 });
     if (!live) return NextResponse.json({ error: "This request is already closed." }, { status: 409 });
     if (action === "acknowledge") {
       // Only an untaken request can be taken, so two responders can't both claim it.

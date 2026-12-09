@@ -35,6 +35,7 @@ export type UserProfile = {
   is_driver?: boolean;
   is_forager?: boolean;
   is_first_responder?: boolean;
+  is_rescue_coordinator?: boolean;
   is_verified?: boolean;
   hidden_tags?: string[] | null;
   // Personal info (checkout autofill)
@@ -60,16 +61,16 @@ export type UserProfile = {
  * reach their owner only through the `my_private_profile()` RPC.
  */
 export const PROFILE_COLUMNS =
-  "id, display_name, avatar_url, avatar_border, bio, home_city, role, created_at, avatar_config, is_artisan, artisan_status, artisan_applied_at, stage_name, artisan_craft, artisan_profession, artisan_specialty, artisan_statement, pronouns, website, socials, is_vendor, vendor_id, is_marketplace, is_festdash_vendor, is_promoter, is_founder, is_driver, is_forager, is_first_responder, is_verified, hidden_tags, hide_shows, username, username_chosen_at, extra_ranks, is_site_moderator";
+  "id, display_name, avatar_url, avatar_border, bio, home_city, role, created_at, avatar_config, is_artisan, artisan_status, artisan_applied_at, stage_name, artisan_craft, artisan_profession, artisan_specialty, artisan_statement, pronouns, website, socials, is_vendor, vendor_id, is_marketplace, is_festdash_vendor, is_promoter, is_founder, is_driver, is_forager, is_first_responder, is_rescue_coordinator, is_verified, hidden_tags, hide_shows, username, username_chosen_at, extra_ranks, is_site_moderator";
 
 /** Existing anonymous column grants; never broaden profile access to render a public page. */
 export const PUBLIC_PROFILE_COLUMNS =
-  "id, display_name, avatar_url, avatar_border, bio, home_city, role, created_at, avatar_config, is_artisan, stage_name, artisan_craft, artisan_profession, artisan_specialty, artisan_statement, pronouns, website, socials, is_vendor, is_festdash_vendor, is_promoter, is_founder, is_driver, is_forager, is_first_responder, is_verified, hidden_tags, hide_shows, extra_ranks, is_site_moderator";
+  "id, display_name, avatar_url, avatar_border, bio, home_city, role, created_at, avatar_config, is_artisan, stage_name, artisan_craft, artisan_profession, artisan_specialty, artisan_statement, pronouns, website, socials, is_vendor, is_festdash_vendor, is_promoter, is_founder, is_driver, is_forager, is_first_responder, is_rescue_coordinator, is_verified, hidden_tags, hide_shows, extra_ranks, is_site_moderator";
 
 // The ordered tag keys a profile has earned. Pass forum=true to drop any the
 // user chose to hide from the forum (they always show on their own profile).
 export function profileTags(
-  p: Pick<UserProfile, "is_founder" | "is_vendor" | "is_marketplace" | "is_festdash_vendor" | "is_promoter" | "is_artisan" | "is_driver" | "is_forager" | "is_first_responder" | "is_verified" | "hidden_tags"> & { extra_ranks?: string[] | null },
+  p: Pick<UserProfile, "is_founder" | "is_vendor" | "is_marketplace" | "is_festdash_vendor" | "is_promoter" | "is_artisan" | "is_driver" | "is_forager" | "is_first_responder" | "is_rescue_coordinator" | "is_verified" | "hidden_tags"> & { extra_ranks?: string[] | null },
   opts: { forum?: boolean } = {}
 ): TagKey[] {
   const has: Record<TagKey, boolean | undefined> = {
@@ -83,6 +84,7 @@ export function profileTags(
     artisan: p.is_artisan,
     forager: p.is_forager,
     first_responder: p.is_first_responder,
+    rescue_coordinator: p.is_rescue_coordinator,
   };
   const hidden = new Set(opts.forum ? p.hidden_tags ?? [] : []);
   return TAG_ORDER.filter((k) => has[k] && !hidden.has(k));
