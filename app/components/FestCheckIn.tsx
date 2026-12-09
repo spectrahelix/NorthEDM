@@ -132,6 +132,9 @@ export function FestCheckIn() {
           </p>
         )}
         {error && <p className="mt-4 text-sm text-red-300">{error}</p>}
+        <p className="mt-5 border-t border-white/5 pt-4 text-sm text-neutral-400">
+          Run a festival? <Link href="/fest/add" className="text-[#7DD3FC] underline underline-offset-4">Add it to NorthEDM</Link>, free.
+        </p>
       </div>
     </section>
   );

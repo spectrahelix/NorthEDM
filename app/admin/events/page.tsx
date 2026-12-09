@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { EventActions, RefreshButton } from "./EventActions";
@@ -93,6 +94,9 @@ export default async function AdminEventsPage() {
           themselves on the same run. Individual shows from the ticketing APIs are gated to
           EDM and jam-band genres; multi-day festivals skip the gate.
         </p>
+        <Link href="/fest/approvals" className="mt-3 inline-block text-sm text-[#7DD3FC] underline underline-offset-4">
+          Festivals submitted by organisers →
+        </Link>
 
         <div
           className={`mt-6 rounded-2xl border p-4 ${

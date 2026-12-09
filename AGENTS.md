@@ -995,6 +995,20 @@ helpers in `utils/checkin.ts`, table `event_checkins` (service role only).
   there for later variants; everyone is an attendee today.
 - Link new festival features (artists, schedules, announcements) by event id
   and show them on `/fest/<id>`; don't build a second festival table.
+- **Organisers add their own festival (2026-12-08):** `/fest/add` (verified
+  account + `shieldForm`, draft kept by `useUnsavedDraft`) →
+  `festival_submissions` (service role only) → the owner is emailed and pushed
+  and every admin gets the bell (`notifyFestivalSubmission`) →
+  **`/fest/approvals`**. Approve publishes it as a `local_events` row (source
+  `manual`, `dedupKey()`, the same shape as /admin/events → Add an event; a
+  festival already on the calendar is linked, not duplicated), records the
+  submitter in `event_organizers`, and emails them their festival page and the
+  staff sign-up link. **Only the owner and site admins decide festivals**
+  (`adminGuard`); Rescue Coordinators approve responders, never festivals
+  (owner's decision, 2026-12-08). `/rescue/approvals` shows each festival's
+  organiser beside a responder application so the approver can check with them.
+  An organiser has no powers of their own yet; `event_organizers` is where
+  those would hang.
 
 ## Apps and Tools — Astrology and Hebrew Numerology Calculator (2026-11-03)
 `/apps-and-tools` (menu entry **Apps and Tools**; tools listed in
