@@ -15,7 +15,9 @@ type Row = {
   lat: number | null; lng: number | null; accuracy_m: number | null; location_fresh: boolean;
   location_updated_at: string | null; created_at: string; acknowledged_at: string | null;
   resolved_at: string | null; resolved_note: string | null; name: string; responder: string | null; mine: boolean;
+  event: string | null;
 };
+type Scope = { general: boolean; events: string[] };
 const KIND: Record<string, string> = { medical: "✚ Medical", safety: "🛡️ Unsafe", lost: "🧭 Lost", other: "❔ Other" };
 
 function ago(iso: string, now: number) {
@@ -30,6 +32,8 @@ export default function RescueDispatchPage() {
   const [live, setLive] = useState<Row[]>([]);
   const [closed, setClosed] = useState<Row[]>([]);
   const [onDuty, setOnDuty] = useState(0);
+  const [scope, setScope] = useState<Scope | null>(null);
+  const [approver, setApprover] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [me, setMe] = useState<MapPoint | null>(null);
   const [busy, setBusy] = useState(false);
@@ -59,6 +63,7 @@ export default function RescueDispatchPage() {
       }
       rows.forEach((x) => seen.current.add(x.id));
       setLive(rows); setClosed((j.closed ?? []) as Row[]); setOnDuty(j.onDuty ?? 0);
+      setScope((j.scope as Scope) ?? null); setApprover(!!j.approver);
       setSelected((cur) => (cur && rows.some((x) => x.id === cur) ? cur : rows[0]?.id ?? null));
       setNow(Date.now());
       setState("ok");
@@ -107,7 +112,8 @@ export default function RescueDispatchPage() {
   if (state === "forbidden") return (
     <main className={wrap}>
       <h1 className="font-bebas text-4xl tracking-wide text-white">Rescue dispatch</h1>
-      <p className="mt-3 text-sm text-neutral-400">This console is for accounts with the First Responder tag. Ask NorthEDM to add it to your account.</p>
+      <p className="mt-3 text-sm text-neutral-400">This console is for approved first responders.</p>
+      <Link href="/rescue/respond" className="mt-4 block text-sm text-[#FF6B6B] underline underline-offset-4">Festival staff: sign up as a first responder</Link>
       <Link href="/rescue" className="mt-4 inline-block text-sm text-[#FF6B6B] underline underline-offset-4">Need help yourself? Go to Rescue</Link>
     </main>
   );
@@ -127,6 +133,14 @@ export default function RescueDispatchPage() {
         You are on duty while this page is open, and the Rescue button is live for everyone. Close it and you go off duty within three minutes.
         {!me && " Allow location so the person waiting can see you coming."}
       </p>
+      {scope && (
+        <p className="mb-6 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-neutral-300">
+          {scope.general
+            ? "You see requests from every festival, and from people who aren't checked in anywhere."
+            : `You see requests from people checked in at: ${scope.events.join(", ")}.`}
+          {approver && <> <Link href="/rescue/approvals" className="text-[#FF6B6B] underline underline-offset-4">Review responder applications</Link></>}
+        </p>
+      )}
       {msg && <p className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{msg}</p>}
 
       {live.length === 0 ? (
@@ -137,7 +151,7 @@ export default function RescueDispatchPage() {
             <button key={r.id} type="button" onClick={() => setSelected(r.id)}
               className={`block w-full rounded-2xl border p-4 text-left transition ${r.id === selected ? "border-[#FF6B6B] bg-[#FF6B6B]/10" : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]"}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-white">{KIND[r.kind] ?? r.kind} · {r.name}</span>
+                <span className="font-semibold text-white">{KIND[r.kind] ?? r.kind} · {r.name}{r.event ? <span className="font-normal text-neutral-400"> · {r.event}</span> : null}</span>
                 <span className={`rounded-full px-2 py-0.5 font-dm-mono text-[11px] ${r.status === "open" ? "bg-red-500/20 text-red-300" : "bg-green-500/20 text-green-300"}`}>
                   {r.status === "open" ? `Unanswered · ${ago(r.created_at, now)}` : `${r.mine ? "You" : r.responder ?? "Taken"} responding`}
                 </span>
@@ -152,7 +166,7 @@ export default function RescueDispatchPage() {
         <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
           <h2 className="font-bebas text-2xl tracking-wide text-white">{sel.name}</h2>
           <p className="mt-1 font-dm-mono text-xs text-neutral-500">
-            {KIND[sel.kind] ?? sel.kind} · sent {ago(sel.created_at, now)}
+            {KIND[sel.kind] ?? sel.kind}{sel.event ? ` · ${sel.event}` : " · not checked in to a festival"} · sent {ago(sel.created_at, now)}
             {sel.location_updated_at ? ` · location ${ago(sel.location_updated_at, now)}${sel.location_fresh ? "" : " (stale)"}` : " · no location"}
             {sel.accuracy_m != null ? ` · within about ${Math.round(sel.accuracy_m)} m` : ""}
           </p>

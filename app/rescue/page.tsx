@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import LiveMap, { type MapPoint } from "@/app/components/festdash/LiveMap";
 import { useWakeLock } from "@/utils/useWakeLock";
+import { InstallSteps } from "./InstallSteps";
 
 /**
  * Rescue (owner, 2026-12-08). One screen: choose what kind of help, press the
@@ -28,7 +29,13 @@ type Active = {
   lat: number | null; lng: number | null; created_at: string; acknowledged_at: string | null;
   responder: { name: string; lat: number | null; lng: number | null } | null;
 };
-type Info = { signedIn: boolean; onDuty: number; active: Active | null; isResponder: boolean };
+type Info = {
+  signedIn: boolean; onDuty: number; active: Active | null; isResponder: boolean;
+  /** The festival this person is checked in to: their request goes to its response team. */
+  event: { id: string; name: string } | null;
+  /** Events running now, to check in to from here. */
+  events: { id: string; name: string; city: string | null }[];
+};
 type Perm = "unknown" | "granted" | "prompt" | "denied" | "unsupported";
 
 function getPosition(): Promise<GeolocationPosition> {
@@ -150,6 +157,20 @@ export default function RescuePage() {
     setBusy(false);
   }
 
+  // Say which festival you're at (a check-in), so the request reaches its team.
+  const [pick, setPick] = useState("");
+  async function setEvent(eventId: string | null) {
+    setBusy(true); setError("");
+    try {
+      const r = eventId
+        ? await fetch("/api/checkin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId }) })
+        : await fetch("/api/checkin", { method: "DELETE" });
+      if (!r.ok) setError((await r.json().catch(() => ({}))).error ?? "Couldn't change your festival. Try again.");
+      await load();
+    } catch { setError("No connection. Try again."); }
+    setBusy(false);
+  }
+
   async function cancel() {
     if (!active) return;
     setBusy(true);
@@ -223,7 +244,7 @@ export default function RescuePage() {
   return (
     <main className={wrap}>
       <h1 className="font-bebas text-5xl tracking-wide text-white">Rescue</h1>
-      <p className="mb-4 mt-1 text-sm text-neutral-400">Send your location to the on-site response team.</p>
+      <p className="mb-4 mt-1 text-sm text-neutral-400">Send your location to the on-site response team. Free to use.</p>
       <Call911 />
       {closedNote && (
         <p className="mt-4 rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-3 text-sm text-neutral-200">
@@ -237,6 +258,27 @@ export default function RescuePage() {
         </Link>
       )}
 
+      {info.signedIn && (info.event ? (
+        <p className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-neutral-300">
+          You&apos;re checked in at <span className="font-semibold text-white">{info.event.name}</span>. Your request goes to its response team.{" "}
+          <button type="button" onClick={() => setEvent(null)} disabled={busy} className="underline underline-offset-4 hover:text-white disabled:opacity-50">Not there?</button>
+        </p>
+      ) : info.events.length > 0 ? (
+        <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <label className="block text-sm font-semibold text-white" htmlFor="rescue-event">Which event are you at?</label>
+          <p className="mt-1 text-xs text-neutral-400">Check in so your request reaches that event&apos;s own response team.</p>
+          <div className="mt-3 flex gap-2">
+            <select id="rescue-event" value={pick} onChange={(e) => setPick(e.target.value)}
+              className="min-w-0 flex-1 rounded-xl border border-white/10 bg-neutral-900 px-3 py-2.5 text-sm text-white focus:outline-none">
+              <option value="">Choose an event</option>
+              {info.events.map((e) => <option key={e.id} value={e.id}>{e.name}{e.city ? ` · ${e.city}` : ""}</option>)}
+            </select>
+            <button type="button" onClick={() => pick && setEvent(pick)} disabled={!pick || busy}
+              className="shrink-0 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-black disabled:opacity-40">Check in</button>
+          </div>
+        </div>
+      ) : null)}
+
       {!info.signedIn ? (
         <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-center">
           <p className="text-sm text-neutral-300">Log in to use Rescue, so responders know who they are looking for.</p>
@@ -246,7 +288,11 @@ export default function RescuePage() {
       ) : offDuty ? (
         <div className="mt-6 rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-5">
           <p className="font-semibold text-yellow-200">No response team is on duty right now</p>
-          <p className="mt-1 text-sm text-neutral-300">Rescue works when an event&apos;s medical or security team is signed in. For help now, call 911 or find festival staff.</p>
+          <p className="mt-1 text-sm text-neutral-300">
+            {info.event
+              ? `Nobody from ${info.event.name}'s response team is signed in yet. For help now, call 911 or find festival staff.`
+              : "Rescue works when an event's medical or security team is signed in. If you're at an event, check in to it above. For help now, call 911 or find festival staff."}
+          </p>
         </div>
       ) : (
         <>
@@ -297,6 +343,14 @@ export default function RescuePage() {
         </>
       )}
       {error && <p className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</p>}
+
+      <InstallSteps />
+      {!info.isResponder && (
+        <p className="mt-6 text-center text-sm text-neutral-400">
+          Festival medical, security or harm reduction staff?{" "}
+          <Link href="/rescue/respond" className="text-[#FF6B6B] underline underline-offset-4">Sign up as a first responder</Link>
+        </p>
+      )}
     </main>
   );
 }

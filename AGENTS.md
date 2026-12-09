@@ -955,9 +955,46 @@ end-user grant at all: service role only, the routes are the access rule.
   trap refuses anything sent in under 2.5 s. The guards are sign-in and one
   live request per person (unique index).
 - A request without GPS is accepted when the person describes where they are.
+- **Requests belong to a festival** (2026-12-08): `rescue_requests.event_id` is
+  the sender's check-in at the time. A responder registered to festivals
+  (`rescue_responder_events`) sees and is alerted to only those festivals'
+  requests; a responder with no registrations, and every admin, is "general"
+  and sees all of them. A request from someone not checked in goes to general
+  responders only. `canSee()` / `onDutyCountFor()` / `responderIdsFor()` in
+  `utils/rescue.ts` are the one rule; the on-duty gate counts only responders
+  who would see that person's request. New request → the bell for everyone
+  who can see it, an email to them, and the owner's push.
+- **Becoming a responder:** `/rescue/respond` (verified account + `shieldForm`)
+  → `first_responder_applications` → the owner is emailed and pushed at once
+  (`notifyResponderApplication`) and every approver gets the bell →
+  **`/rescue/approvals`**: Approve gives the tag through `setMemberTag` and
+  registers them to the festival they named (or one the approver attaches);
+  the applicant is emailed. Approvers are admins and holders of the **Rescue
+  Coordinator** tag (`is_rescue_coordinator`, given in /admin/users) — that tag
+  is how the owner shares approval power. Nobody decides their own application.
+- **Its own home-screen app:** `app/rescue/layout.tsx` points /rescue pages at
+  `/rescue.webmanifest` (start_url `/rescue`, red SOS icons in
+  `public/icons/rescue-*`), and `InstallSteps` on /rescue gives the iPhone and
+  Android steps. The home page advertises Rescue (free) above the check-in card.
 - Not built yet (owner pinned, 2026-12-08): the **Harm Reductionist** tag and
-  how people are vouched for it; per-event scoping (today every responder sees
-  every request); a text-message fallback; an all-requests overview map.
+  how people are vouched for it; a text-message fallback; an all-requests
+  overview map; drawing a festival's boundary (scoping is by check-in, not GPS).
+
+## Festival check-in (2026-12-08)
+A "festival" is any approved `local_events` row, so everything the events
+pipeline or /admin/events adds can be checked into. `FestCheckIn` on the home
+page lists events running now (festivals first) with **I'm here**;
+`/fest/<event id>` is the event's own page (details, people checked in, its
+vendors from `local_events.vendor_ids` filtered through `publicVendorIds`,
+FestDash, Rescue, `CheckInButton`). `/api/checkin` (GET / POST / DELETE),
+helpers in `utils/checkin.ts`, table `event_checkins` (service role only).
+- One live check-in per person; checking in elsewhere ends the last one, and a
+  check-in ends by itself a day after the event does (`isOnNow`).
+- Only **counts** leave the server — never who is checked in.
+- `event_checkins.role` (`attendee | vendor | artist | staff | responder`) is
+  there for later variants; everyone is an attendee today.
+- Link new festival features (artists, schedules, announcements) by event id
+  and show them on `/fest/<id>`; don't build a second festival table.
 
 ## Apps and Tools — Astrology and Hebrew Numerology Calculator (2026-11-03)
 `/apps-and-tools` (menu entry **Apps and Tools**; tools listed in
