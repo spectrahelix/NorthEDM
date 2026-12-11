@@ -11,6 +11,7 @@ import { createPaymentRequest, WAYCHIT_MAX_GMD, waychitCharge, waychitState } fr
 import { safeOrigin } from "@/utils/safeRedirect";
 import { loadLocalRules, transferFeeCents } from "@/utils/localRules";
 import { hasStock } from "@/utils/stock";
+import { shopOpenState } from "@/utils/shopHours";
 // Stripe's minimum chargeable amount (USD). Below this we can't run a card.
 const STRIPE_MIN_CENTS = 50;
 
@@ -47,11 +48,16 @@ export async function POST(req: Request) {
   // ("lights out") one — this is the check that actually enforces it.
   const vid = Number(vendorId);
   const [{ data: vendorRow }, { data: fdRow }] = await Promise.all([
-    admin.from("vendors").select("id, status, is_public, suspended_at, coordinator_user_id, currency, fulfillment_modes").eq("id", vid).maybeSingle(),
+    admin.from("vendors").select("id, status, is_public, suspended_at, coordinator_user_id, currency, fulfillment_modes, accepting_orders, open_hours").eq("id", vid).maybeSingle(),
     admin.from("festdash_vendors").select("vendor_id").eq("vendor_id", vid).eq("is_active", true).maybeSingle(),
   ]);
   if (!vendorRow || vendorRow.status !== "approved" || !vendorRow.is_public || vendorRow.suspended_at || !fdRow) {
     return NextResponse.json({ error: "This vendor isn't taking FestDash orders right now." }, { status: 403 });
+  }
+  // The shop's own switch and opening hours (utils/shopHours.ts).
+  const openState = shopOpenState(vendorRow);
+  if (!openState.open) {
+    return NextResponse.json({ error: `This shop is closed right now (${openState.note}). Your order wasn't placed.` }, { status: 409 });
   }
 
   // A shop on the local rail (a coordinator AND a non-USD currency — see

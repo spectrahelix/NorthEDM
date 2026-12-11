@@ -19,6 +19,7 @@ type Vendor = {
   id: number; name: string; category: string; description: string;
   coordinator_user_id?: string | null; region?: string | null; currency?: string | null; whatsapp_number?: string | null;
   payments?: VendorPayments; pickup_location?: string | null; area?: string | null; fulfillment_modes?: string | null;
+  open?: boolean; open_note?: string;
 };
 type MenuItem = { id: number; name: string; description: string; price: number; image_url: string | null; category: string };
 type CartItem = MenuItem & { qty: number };
@@ -421,10 +422,15 @@ export default function OrderPage() {
                       <p className="font-semibold text-white">{v.name}</p>
                       <p className="text-sm text-neutral-500">{v.category}</p>
                     </div>
-                    <span className="rounded-full bg-orange-500/15 px-3 py-1 font-dm-mono text-xs text-orange-400">
-                      Order →
-                    </span>
+                    {v.open === false ? (
+                      <span className="rounded-full bg-white/10 px-3 py-1 font-dm-mono text-xs text-neutral-400">Closed</span>
+                    ) : (
+                      <span className="rounded-full bg-orange-500/15 px-3 py-1 font-dm-mono text-xs text-orange-400">
+                        Order →
+                      </span>
+                    )}
                   </div>
+                  {v.open_note && <p className={`mt-1 font-dm-mono text-xs ${v.open === false ? "text-[#FFC93C]" : "text-neutral-500"}`}>{v.open_note}</p>}
                   {v.description && (
                     <p className="mt-2 text-sm text-neutral-400 line-clamp-2">{v.description}</p>
                   )}
@@ -447,7 +453,11 @@ export default function OrderPage() {
             ← Back
           </button>
           <h1 className="mb-1 font-bebas text-4xl tracking-wide text-white">{selectedVendor?.name}</h1>
-          <p className="mb-8 text-neutral-500">Add items to your order.</p>
+          {selectedVendor?.open === false ? (
+            <p className="mb-8 rounded-xl border border-[#FFC93C]/30 bg-[#FFC93C]/5 p-3 text-sm text-[#FFC93C]">This shop is closed right now{selectedVendor.open_note ? ` (${selectedVendor.open_note})` : ""}. You can look at the menu, but it can&apos;t take an order until it opens.</p>
+          ) : (
+            <p className="mb-8 text-neutral-500">Add items to your order.</p>
+          )}
 
           {loadingMenu ? (
             <div className="py-16 text-center font-dm-mono text-sm text-neutral-500">Loading menu…</div>
