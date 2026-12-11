@@ -927,6 +927,32 @@ through the site; it records what moved and who confirmed it.** Full design in
   on their own. On /festdash the only pointer abroad is the small "Outside the
   US? FestDash in other countries" link to /festdash/africa. Don't put a
   country's name, flag card or "Africa" button back on the US pages.
+- **Dollar stablecoins for Gambian shops — built, SWITCHED OFF (owner,
+  2026-12-11).** A third way to pay on a local-rail shop's FestDash order:
+  `paymentMethod = "crypto"`. The customer pays from their own crypto wallet on
+  Stripe's page (`payment_method_types: ["crypto"]`: USDC, USDP, USDG) and
+  Stripe settles **US dollars** to NorthEDM — NorthEDM never receives or
+  forwards coins itself (doing that is money transmission: FinCEN, and PA Act 7
+  of 2025). Rules, all in `utils/localRules.ts` + `/api/festdash/orders`:
+  the order stays priced in the shop's currency; the charge is converted to USD
+  at the live `utils/fx.ts` rate (refused when only the fallback rate is
+  available) and kept in `festdash_orders.charged_currency/charged_cents`;
+  `crypto_fee_bps` (2%) replaces the transfer fee as the customer's line
+  ("Crypto processing fee", stored in `remit_fee_cents`, the owner's, outside
+  the split); the customer's wallet pays the network fee. **Stablecoin payments
+  can't be held**, so the order is charged when placed; `orders/[id]` skips the
+  capture at delivery and **refunds** on a decline (`payment_method ===
+  "crypto"`). The split is booked at delivery exactly like a card on a Gambian
+  shop (`collected_by = 'owner'`, `payment_method = 'crypto'`). **Live only
+  when Stripe has approved "Stablecoins and Crypto" on the account (requested
+  in Dashboard → Settings → Payment methods; it was off on 2026-12-11) AND
+  `coordinator_program_settings.crypto_enabled` is on** (checkbox on
+  /admin/festdash/coordinators). Not built: stablecoin on Gambian **store**
+  carts; automatic payouts — shops, coordinators and runners are paid from the
+  Stripe Dashboard (Global Payouts → crypto wallet; The Gambia is supported)
+  and recorded with **Sent by Remitly** until that is automated; an
+  auto-refund for a stablecoin order the shop never answers. Never tested with
+  a real wallet: the first test is a small real order.
 - **Service fee + FestDash passes (2026-11-04)** — `utils/festdashPass.ts`.
   Every FestDash order (pickup or delivery, every rail) carries a customer
   **service fee**: `service_fee_bps` (5%) of the items after any code, at least
