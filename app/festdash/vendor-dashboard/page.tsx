@@ -215,6 +215,7 @@ export default function VendorDashboard() {
               <p className="font-dm-mono text-xs text-neutral-500">Vendor Dashboard</p>
               <Link href="/festdash/driver" className="font-dm-mono text-xs text-purple-400 hover:text-purple-300">Runner View →</Link>
               <Link href="/vendor/dashboard" className="font-dm-mono text-xs text-[#00D4FF] hover:text-[#00D4FF]/80">Add / edit items →</Link>
+              <Link href="/vendor/sync" className="rounded-lg bg-[#00D4FF] px-2.5 py-1 font-dm-mono text-xs font-semibold text-black hover:opacity-90">🔄 Sync inventory</Link>
               <Link href="/promote/codes" className="font-dm-mono text-xs text-[#39FF14] hover:text-[#39FF14]/80">Referral Codes →</Link>
               <Link href="/festdash/commission-codes" className="font-dm-mono text-xs text-orange-400 hover:text-orange-300">Commission Codes →</Link>
             </div>

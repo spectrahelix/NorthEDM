@@ -59,7 +59,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const ids = items.map((i) => Number(i.id)).filter(Number.isFinite);
   const { data: products } = await admin
     .from("products")
-    .select("id, vendor_id, name, price, inventory_count, is_public, status, weight_g, variant_of")
+    .select("id, vendor_id, name, price, inventory_count, is_public, status, on_marketplace, weight_g, variant_of")
     .in("id", ids);
   const byId = new Map((products ?? []).map((p) => [Number(p.id), p]));
 
@@ -79,7 +79,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   for (const it of items) {
     const p = byId.get(Number(it.id));
     const qty = Math.max(1, Math.floor(Number(it.qty) || 0));
-    if (!p || !p.is_public || p.status !== "published" || !sellable.has(Number(p.vendor_id))) {
+    if (!p || !p.is_public || p.status !== "published" || !p.on_marketplace || !sellable.has(Number(p.vendor_id))) {
       return NextResponse.json({ error: "An item is no longer available." }, { status: 400 });
     }
     if (!memberIds.has(Number(p.vendor_id)) || !isStoreListing(listingGroups, p)) {

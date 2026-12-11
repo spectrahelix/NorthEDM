@@ -65,7 +65,7 @@ export default async function StorefrontPage({ params, searchParams }: { params:
   const vendorIds = (members ?? []).map((m) => m.vendor_id as number);
 
   const sellableItems = supabase.from("products").select(`id, vendor_id, name, category, price, image_url, is_public, status, ${VARIANT_COLUMNS}`)
-    .in("vendor_id", vendorIds).eq("is_public", true).eq("status", "published").or(IN_STOCK_FILTER).order("created_at", { ascending: false });
+    .in("vendor_id", vendorIds).eq("is_public", true).eq("status", "published").eq("on_marketplace", true).or(IN_STOCK_FILTER).order("created_at", { ascending: false });
   if (groupFilter) sellableItems.or(groupFilter);
   const [{ data: vendorsData }, { data: productsData }] = await Promise.all([
     vendorIds.length
@@ -85,7 +85,7 @@ export default async function StorefrontPage({ params, searchParams }: { params:
   // visitors — and only for this store's visible vendors, only display fields.
   const visibleVendorIds = vendors.map((v) => v.id);
   const offSaleItems = admin.from("products").select(`id, vendor_id, name, category, price, image_url, is_public, status, ${VARIANT_COLUMNS}`)
-    .in("vendor_id", visibleVendorIds).not("id", "in", `(${products.map((p) => p.id).join(",") || 0})`)
+    .in("vendor_id", visibleVendorIds).eq("on_marketplace", true).not("id", "in", `(${products.map((p) => p.id).join(",") || 0})`)
     .order("created_at", { ascending: false });
   if (groupFilter) offSaleItems.or(groupFilter);
   const offSale = visibleVendorIds.length

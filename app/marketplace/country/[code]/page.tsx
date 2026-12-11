@@ -41,7 +41,7 @@ export default async function CountryShopsPage({ params }: { params: Promise<{ c
   if (!vendors.length) notFound();
   const ids = vendors.map((v) => v.id);
   const [{ data: prodRows }, { data: svRows }] = await Promise.all([
-    supabase.from("products").select("id, vendor_id, name, price, image_url").in("vendor_id", ids).eq("is_public", true).eq("status", "published").order("created_at", { ascending: false }).limit(200),
+    supabase.from("products").select("id, vendor_id, name, price, image_url").in("vendor_id", ids).eq("is_public", true).eq("status", "published").eq("on_marketplace", true).order("created_at", { ascending: false }).limit(200),
     serviceClient().from("store_vendors").select("vendor_id, stores(slug, active, billing_status)").in("vendor_id", ids).eq("status", "approved"),
   ]);
   const products = (prodRows ?? []) as Product[];

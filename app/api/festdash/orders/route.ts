@@ -126,7 +126,8 @@ export async function POST(req: Request) {
     .select("id, name, price, inventory_count")
     .eq("vendor_id", vid)
     .eq("is_public", true)
-    .eq("status", "published");
+    .eq("status", "published")
+    .eq("on_festdash", true);
   const byId = new Map((menu ?? []).map((m) => [Number(m.id), m]));
   const byName = new Map((menu ?? []).map((m) => [String(m.name ?? "").trim().toLowerCase(), m]));
   const lines: { product_id: number; name: string; qty: number; price: number }[] = [];

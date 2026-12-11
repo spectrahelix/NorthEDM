@@ -134,6 +134,15 @@ export default function MyShopPage() {
           )}
         </section>
 
+        {/* Sync inventory: one item list, sold on the Marketplace, FestDash or both */}
+        <Link href="/vendor/sync" className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#00D4FF]/40 bg-[#00D4FF]/10 p-5 transition hover:bg-[#00D4FF]/15">
+          <span>
+            <span className="font-semibold text-white">🔄 Sync inventory</span>
+            <span className="mt-1 block text-sm text-neutral-300">One item list for your Marketplace shop and FestDash. Choose which items sell where.</span>
+          </span>
+          <span className="shrink-0 rounded-xl bg-[#00D4FF] px-4 py-2 text-sm font-semibold text-black">Open</span>
+        </Link>
+
         {/* Shop controls */}
         <section className="mt-4 grid gap-3 sm:grid-cols-2">
           <Card title="Inventory" body={`${me.products.total} item${me.products.total === 1 ? "" : "s"}, ${me.products.live} published. Add photos, prices, stock and specifications.`} href="/vendor/dashboard" cta={me.products.total === 0 ? "Add your first item" : "Manage items"} accent={accent} />

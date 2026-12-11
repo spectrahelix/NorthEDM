@@ -56,7 +56,7 @@ export const NAV_LINKS: NavLink[] = [
   },
   {
     href: "/shop",
-    label: "Shop",
+    label: "My Shop",
     color: "#E8FF47",
     bg: "rgba(232,255,71,0.08)",
     border: "rgba(232,255,71,0.28)",

@@ -16,6 +16,7 @@ export async function GET(
       .eq("vendor_id", id)
       .eq("is_public", true)
       .eq("status", "published")
+      .eq("on_festdash", true)
       .or(IN_STOCK_FILTER)
       .order("category"),
     supabase.from("vendors").select("user_id").eq("id", id)
