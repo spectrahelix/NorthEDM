@@ -918,12 +918,15 @@ through the site; it records what moved and who confirmed it.** Full design in
   `ConversionNote` beside each checkout says exactly that (owner's decision:
   the buyer carries the conversion fee). Prices in USD at Stripe are
   eligible; GMD sessions are presented as GMD.
-- **Shop by country (2026-11-04).** /marketplace shows a "Check all shops
-  from <country>" card (`CountryCards`) for every country outside the US with
-  at least one public, unsuspended shop (`vendors.country`); each opens
-  `/marketplace/country/<iso2>` listing those shops with their items, prices
-  in the shop's currency with ≈ in the visitor's. New countries appear on
-  their own — the owner wants people from everywhere to feel welcome.
+- **A US site that links other countries (owner, 2026-12-10).** The main
+  /marketplace list shows **US shops only** (`vendors.country` null or US).
+  Shops elsewhere are reached from a quiet "Shops in other countries" strip
+  under the list (`CountryCards`, one link per country with a public,
+  unsuspended shop) → `/marketplace/country/<iso2>`, which lists them with
+  prices in the shop's currency and ≈ in the visitor's. New countries appear
+  on their own. On /festdash the only pointer abroad is the small "Outside the
+  US? FestDash in other countries" link to /festdash/africa. Don't put a
+  country's name, flag card or "Africa" button back on the US pages.
 - **Service fee + FestDash passes (2026-11-04)** — `utils/festdashPass.ts`.
   Every FestDash order (pickup or delivery, every rail) carries a customer
   **service fee**: `service_fee_bps` (5%) of the items after any code, at least
