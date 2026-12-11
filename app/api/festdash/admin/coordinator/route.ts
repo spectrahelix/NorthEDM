@@ -122,6 +122,10 @@ export async function PATCH(req: Request) {
     // Gambian shops' interim rules (utils/localRules.ts): wallets switch + transfer fee.
     const rf = n(body.remit_fee_bps, 0, 2000);
     if (rf != null) patch.remit_fee_bps = rf;
+    // Dollar stablecoins for Gambian shops (utils/localRules.ts): switch + processing fee.
+    const cf = n(body.crypto_fee_bps, 0, 2000);
+    if (cf != null) patch.crypto_fee_bps = cf;
+    if (typeof body.crypto_enabled === "boolean") patch.crypto_enabled = body.crypto_enabled;
     // NorthEDM brand shop promoter codes (utils/brandShop.ts).
     const bd = n(body.brand_code_discount_bps, 0, 5000), bc = n(body.brand_code_commission_bps, 0, 5000);
     if (bd != null) patch.brand_code_discount_bps = bd; if (bc != null) patch.brand_code_commission_bps = bc;

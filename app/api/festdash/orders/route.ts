@@ -10,6 +10,7 @@ import { activePass, loadFeeSettings, serviceFeeCents } from "@/utils/festdashPa
 import { createPaymentRequest, WAYCHIT_MAX_GMD, waychitCharge, waychitState } from "@/utils/waychit";
 import { safeOrigin } from "@/utils/safeRedirect";
 import { loadLocalRules, transferFeeCents } from "@/utils/localRules";
+import { rate } from "@/utils/fx";
 import { hasStock } from "@/utils/stock";
 import { shopOpenState } from "@/utils/shopHours";
 // Stripe's minimum chargeable amount (USD). Below this we can't run a card.
@@ -90,17 +91,26 @@ export async function POST(req: Request) {
   // Interim rule (2026-11-05, utils/localRules.ts): Gambian shops take card /
   // Google Pay only, plus a transfer fee for the owner's Remitly cost.
   const localRules = local ? await loadLocalRules(admin) : null;
-  if (localRules && !localRules.walletsEnabled && !localCard) {
+  // Dollar stablecoins (2026-12-11, utils/localRules.ts): paid from the
+  // customer's own wallet on Stripe's page, settled to NorthEDM in USD. Like a
+  // card on a local-rail shop, the money sits with NorthEDM and the shares are
+  // booked as owed by the owner at delivery. It can't be held, so it is
+  // charged now and refunded if the shop declines (orders/[id]).
+  const localCrypto = local && paymentMethod === "crypto";
+  if (localCrypto && !localRules?.cryptoEnabled) {
+    return NextResponse.json({ error: "Paying with crypto isn't available yet — pick another way to pay." }, { status: 400 });
+  }
+  if (localRules && !localRules.walletsEnabled && !localCard && !localCrypto) {
     return NextResponse.json({ error: "For now this shop takes card or Google Pay only." }, { status: 400 });
   }
   // Wallet orders that wait for the coordinator's manual confirmation.
-  const manualWallet = local && !localCard && !localWaychit;
+  const manualWallet = local && !localCard && !localWaychit && !localCrypto;
   let payTo: string | null = null;
   if (local) {
     // Cash on delivery was removed on 2026-11-02 (owner's decision): an order
     // reaches the shop only after its payment is confirmed, and cash skipped
     // that gate. Old cash orders keep their status values for history.
-    if (!isWalletMethod(paymentMethod) && !localCard && !localWaychit) {
+    if (!isWalletMethod(paymentMethod) && !localCard && !localWaychit && !localCrypto) {
       return NextResponse.json({ error: "Choose how you'll pay: Wave, QMoney, Afrimoney or card." }, { status: 400 });
     }
     const sub = await activeSubscription(admin, vid);
@@ -214,7 +224,9 @@ export async function POST(req: Request) {
   // outside the shop's split, like the runner fee (utils/festdashPass.ts).
   const [feeSettings, pass] = await Promise.all([loadFeeSettings(admin), activePass(admin, user.id)]);
   const serviceFee = serviceFeeCents(discountedCents, currency, feeSettings, !!pass);
-  const remitFee = localCard && localRules ? transferFeeCents(discountedCents + runnerFee + serviceFee, currency, localRules.remitFeeBps) : 0;
+  // The owner's fee on top: the transfer fee on a card order, the crypto
+  // processing fee on a stablecoin order. Same column, same treatment.
+  const remitFee = localRules && (localCard || localCrypto) ? transferFeeCents(discountedCents + runnerFee + serviceFee, currency, localCrypto ? localRules.cryptoFeeBps : localRules.remitFeeBps) : 0;
   const netCents = discountedCents + runnerFee + serviceFee + remitFee;
 
   // Delivery confirmation code = last 4 digits of the customer's phone
@@ -261,7 +273,7 @@ export async function POST(req: Request) {
       status: manualWallet ? (paymentMethod === "cash" ? "pending" : "awaiting_confirmation") : "awaiting_payment",
       payment_status: manualWallet ? (paymentMethod === "cash" ? "cod" : "awaiting_confirmation") : localWaychit ? "awaiting_payment" : "unpaid",
       paid: false,
-      payment_method: manualWallet ? paymentMethod : localWaychit ? "waychit" : "card",
+      payment_method: manualWallet ? paymentMethod : localWaychit ? "waychit" : localCrypto ? "crypto" : "card",
       payment_to: payTo,
       currency,
     }])
@@ -364,16 +376,30 @@ export async function POST(req: Request) {
     .maybeSingle();
   // Never a destination transfer on the local rail: the funds stay with
   // NorthEDM and are disbursed through the coordinator (see localCard above).
-  const vendorAccount = localCard ? null : (fv?.stripe_account_id as string | null) || null;
+  const vendorAccount = localCard || localCrypto ? null : (fv?.stripe_account_id as string | null) || null;
 
   const itemSummary = lines
     .map((i) => `${i.qty}× ${i.name}`)
     .join(", ")
     .slice(0, 250);
 
+  // A stablecoin order is charged in US dollars (the only currency Stripe
+  // presents crypto in) at today's rate, and can't be authorised-then-captured.
+  let toPay = (cents: number) => cents;
+  let payCurrency = currency.toLowerCase();
+  if (localCrypto && currency !== "USD") {
+    const fx = await rate(currency, "USD");
+    if (!fx || fx.fallback) {
+      // No live rate: don't guess what to charge.
+      await admin.from("festdash_orders").delete().eq("id", data.id);
+      return NextResponse.json({ error: "Couldn't get today's exchange rate for a crypto payment. Try again in a few minutes, or pay by card." }, { status: 503 });
+    }
+    toPay = (cents: number) => Math.round(cents * fx.rate);
+    payCurrency = "usd";
+  }
   const paymentIntentData: Record<string, unknown> = {
-    capture_method: "manual",
-    metadata: { festdash_order_id: data.id, vendor_id: String(vendorId), customer_id: user.id, rail: localCard ? "local_card" : "card" },
+    ...(localCrypto ? {} : { capture_method: "manual" }),
+    metadata: { festdash_order_id: data.id, vendor_id: String(vendorId), customer_id: user.id, rail: localCrypto ? "local_crypto" : localCard ? "local_card" : "card" },
   };
   if (vendorAccount) {
     // Platform share of the ITEMS, plus the whole runner fee (transferred to
@@ -386,18 +412,27 @@ export async function POST(req: Request) {
   const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
   try {
     const stripe = getStripe();
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      // Items, runner fee and service fee as separate lines so the Stripe
-      // receipt shows what each part is (same total as dueCents).
-      line_items: [
+    const payLines = [
         { cents: dueCents - runnerFee - serviceFee - remitFee, name: `FestDash order — ${pickup ? "pickup" : eventName}`, description: itemSummary || undefined },
         { cents: runnerFee, name: "Runner fee", description: "Goes to your runner in full" },
         { cents: serviceFee, name: "Service fee", description: "Waived with a FestDash pass" },
-        { cents: remitFee, name: "Transfer fee", description: "Sending the shop its share in The Gambia" },
-      ].filter((l) => l.cents > 0).map((l) => ({
+        localCrypto
+          ? { cents: remitFee, name: "Crypto processing fee", description: "Covers the cost of taking and passing on a crypto payment" }
+          : { cents: remitFee, name: "Transfer fee", description: "Sending the shop its share in The Gambia" },
+      ].filter((l) => l.cents > 0).map((l) => ({ ...l, pay: toPay(l.cents) }));
+    const chargedCents = payLines.reduce((sum, l) => sum + l.pay, 0);
+    if (localCrypto && chargedCents < 100) {
+      await admin.from("festdash_orders").delete().eq("id", data.id);
+      return NextResponse.json({ error: "Crypto orders must come to at least US$1.00." }, { status: 400 });
+    }
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      ...(localCrypto ? { payment_method_types: ["crypto" as const] } : {}),
+      // Items, runner fee and service fee as separate lines so the Stripe
+      // receipt shows what each part is (same total as dueCents).
+      line_items: payLines.map((l) => ({
         quantity: 1,
-        price_data: { currency: currency.toLowerCase(), unit_amount: l.cents, product_data: { name: l.name, description: l.description } },
+        price_data: { currency: payCurrency, unit_amount: l.pay, product_data: { name: l.name, description: l.description } },
       })),
       payment_intent_data: paymentIntentData,
       customer_email: user.email ?? undefined,
@@ -409,7 +444,7 @@ export async function POST(req: Request) {
 
     await admin
       .from("festdash_orders")
-      .update({ payment_status: "awaiting_payment", stripe_checkout_session: session.id })
+      .update({ payment_status: "awaiting_payment", stripe_checkout_session: session.id, ...(localCrypto ? { charged_currency: payCurrency.toUpperCase(), charged_cents: chargedCents } : {}) })
       .eq("id", data.id);
 
     return NextResponse.json({ order: data, checkoutUrl: session.url });

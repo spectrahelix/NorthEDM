@@ -149,8 +149,12 @@ export async function PATCH(
     if (full?.stripe_payment_intent && full.payment_status === "authorized") {
       try {
         const stripe = getStripe();
+        // A stablecoin order was charged when it was placed (crypto can't be
+        // held), so there is nothing to capture at delivery, and a decline is
+        // a refund to the customer's wallet instead of a released hold.
+        const paidInCrypto = order.payment_method === "crypto";
         if (status === "delivered") {
-          await stripe.paymentIntents.capture(full.stripe_payment_intent);
+          if (!paidInCrypto) await stripe.paymentIntents.capture(full.stripe_payment_intent);
           // The capture above has ALREADY moved the customer's money to the
           // vendor. If this write is lost the order never shows as released,
           // and nothing anywhere says so — the worst shape a silent failure
@@ -174,7 +178,7 @@ export async function PATCH(
             const settings = await loadSplitSettings(admin);
             await recordSaleSplit(admin, {
               id, vendor_id: Number(order.vendor_id), total_cents: Number(order.total_cents), runner_fee_cents: Number(order.runner_fee_cents ?? 0), service_fee_cents: Number(order.service_fee_cents ?? 0), remit_fee_cents: Number(order.remit_fee_cents ?? 0),
-              currency: String(order.currency || vend.currency || "USD"), payment_method: "card", payment_ref: full.stripe_payment_intent, collected_by: "owner", delivery: order.fulfillment !== "pickup",
+              currency: String(order.currency || vend.currency || "USD"), payment_method: paidInCrypto ? "crypto" : "card", payment_ref: full.stripe_payment_intent, collected_by: "owner", delivery: order.fulfillment !== "pickup",
             }, vend.coordinator_user_id as string, settings, user.id);
           } else {
           // The runner's fee, in full, to the runner's payout account (or the
@@ -201,7 +205,8 @@ export async function PATCH(
           }
           }
         } else {
-          await stripe.paymentIntents.cancel(full.stripe_payment_intent);
+          if (paidInCrypto) await stripe.refunds.create({ payment_intent: full.stripe_payment_intent });
+          else await stripe.paymentIntents.cancel(full.stripe_payment_intent);
           await admin
             .from("festdash_orders")
             .update({ payment_status: "canceled", paid: false })

@@ -89,7 +89,7 @@ export default function OrderPage() {
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState("");
 
-  const [paymentMethod, setPaymentMethod] = useState<LocalMethod | "card" | "waychit" | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<LocalMethod | "card" | "waychit" | "crypto" | null>(null);
   // Runner fee: the customer's pick for the runner, 10% of the items minimum.
   const [runnerPctBps, setRunnerPctBps] = useState<number>(1000);
   const [runnerCustom, setRunnerCustom] = useState<string>("");
@@ -174,12 +174,12 @@ export default function OrderPage() {
   const money = (cents: number) => formatMoney(cents, currency);
   // Interim rule (utils/localRules.ts): Gambian shops take card / Google Pay
   // only for now, plus a transfer fee covering the owner's Remitly cost.
-  const [localRules, setLocalRules] = useState<{ walletsEnabled: boolean; remitFeeBps: number } | null>(null);
+  const [localRules, setLocalRules] = useState<{ walletsEnabled: boolean; remitFeeBps: number; cryptoEnabled: boolean; cryptoFeeBps: number } | null>(null);
   useEffect(() => {
     if (!local) return;
     fetch(`/api/local-rules`).then((r) => r.json())
       .then((j) => {
-        setLocalRules({ walletsEnabled: !!j.walletsEnabled, remitFeeBps: Number(j.remitFeeBps ?? 0) });
+        setLocalRules({ walletsEnabled: !!j.walletsEnabled, remitFeeBps: Number(j.remitFeeBps ?? 0), cryptoEnabled: !!j.cryptoEnabled, cryptoFeeBps: Number(j.cryptoFeeBps ?? 0) });
         if (!j.walletsEnabled) setPaymentMethod("card"); // the only way to pay for now
       }).catch(() => {});
   }, [local, currency]);
@@ -203,7 +203,10 @@ export default function OrderPage() {
     fetch("/api/waychit/status").then((r) => r.json()).then((j) => setWaychit({ enabled: !!j.enabled, fee_bps: Number(j.fee_bps ?? 300) })).catch(() => {});
   }, []);
   const waychitOn = !!waychit?.enabled && local && currency === "GMD" && !walletsOff;
-  const remitFeeCents = local && paymentMethod === "card" && localRules ? transferFeeCents(discountedCents + (pickup ? 0 : runnerFeeCents) + serviceFee, currency, localRules.remitFeeBps) : 0;
+  // Dollar stablecoins (utils/localRules.ts): offered only while the owner has it switched on.
+  const cryptoOn = local && !!localRules?.cryptoEnabled;
+  const payByCrypto = cryptoOn && paymentMethod === "crypto";
+  const remitFeeCents = local && localRules && (paymentMethod === "card" || payByCrypto) ? transferFeeCents(discountedCents + (pickup ? 0 : runnerFeeCents) + serviceFee, currency, payByCrypto ? localRules.cryptoFeeBps : localRules.remitFeeBps) : 0;
   const beforeProcessing = (local ? discountedCents : netTotalCents) + (pickup ? 0 : runnerFeeCents) + serviceFee + remitFeeCents;
   const processingFeeCents = waychitOn && paymentMethod === "waychit" ? waychitCharge(beforeProcessing, waychit!.fee_bps).processingFeeCents : 0;
   const payableCents = beforeProcessing + processingFeeCents;
@@ -900,7 +903,7 @@ export default function OrderPage() {
 
               {remitFeeCents > 0 && (
                 <div className="flex justify-between gap-3 text-sm">
-                  <span className="text-neutral-400">Transfer fee <span className="text-neutral-600">({(localRules?.remitFeeBps ?? 300) / 100}%, sending the shop its share)</span></span>
+                  <span className="text-neutral-400">{payByCrypto ? "Crypto processing fee" : "Transfer fee"} <span className="text-neutral-600">({payByCrypto ? `${(localRules?.cryptoFeeBps ?? 200) / 100}%` : `${(localRules?.remitFeeBps ?? 300) / 100}%, sending the shop its share`})</span></span>
                   <span className="shrink-0 text-neutral-300">{money(remitFeeCents)}</span>
                 </div>
               )}
@@ -944,7 +947,7 @@ export default function OrderPage() {
             <>
               <div className="rounded-2xl border border-white/8 bg-white/3 p-5">
                 <p className="mb-3 font-dm-mono text-xs uppercase tracking-widest text-neutral-500">How will you pay?</p>
-                {walletsOff && <p className="mb-3 text-xs text-neutral-400">For now this shop takes <span className="text-white">card or Google Pay only</span>, with a transfer fee added to the order.</p>}
+                {walletsOff && <p className="mb-3 text-xs text-neutral-400">For now this shop takes <span className="text-white">{cryptoOn ? "card, Google Pay or crypto" : "card or Google Pay only"}</span>, with a fee added to the order.</p>}
                 <div className="grid gap-2 sm:grid-cols-2">
                   <button
                     type="button"
@@ -954,6 +957,16 @@ export default function OrderPage() {
                     <span className="font-semibold">Card · Google Pay · Apple Pay</span>
                     <span className="block text-xs text-neutral-500">Any Visa / Mastercard, or Google Pay / Apple Pay with a card saved; charged in {selectedVendor?.currency ?? "the shop's currency"}, held until delivery</span>
                   </button>
+                  {cryptoOn && (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod("crypto")}
+                      className={`rounded-xl border px-4 py-3 text-left text-sm transition ${paymentMethod === "crypto" ? "border-orange-500/60 bg-orange-500/10 text-white" : "border-white/10 text-neutral-300 hover:bg-white/5"}`}
+                    >
+                      <span className="font-semibold">Crypto · dollar stablecoins (USDC)</span>
+                      <span className="block text-xs text-neutral-500">Pay from your own crypto wallet on Stripe&apos;s secure page, in US dollars at today&apos;s rate. Adds {(localRules?.cryptoFeeBps ?? 200) / 100}% processing; your wallet pays the network fee.</span>
+                    </button>
+                  )}
                   {waychitOn && (
                     <button
                       type="button"
@@ -981,17 +994,20 @@ export default function OrderPage() {
                 {paymentMethod === "card" && (
                   <p className="mt-3 text-xs text-neutral-500">🔒 Secure checkout; your card is authorized now and only charged when your order is delivered.</p>
                 )}
+                {paymentMethod === "crypto" && (
+                  <p className="mt-3 text-xs text-neutral-500">🔒 You&apos;ll go to Stripe to connect your wallet and pay. A crypto payment is charged right away, not held: if the shop can&apos;t take your order it is refunded to the same wallet. You&apos;ll see the exact dollar amount before you confirm.</p>
+                )}
                 {paymentMethod === "waychit" && (
                   <p className="mt-3 text-xs text-neutral-500">🔒 You&apos;ll go to Waychit to pay with Wave, QMoney or Afrimoney. The moment it goes through, the shop gets your order — no reference needed.</p>
                 )}
-                {paymentMethod && paymentMethod !== "cash" && paymentMethod !== "card" && paymentMethod !== "waychit" && (
+                {paymentMethod && paymentMethod !== "cash" && paymentMethod !== "card" && paymentMethod !== "waychit" && paymentMethod !== "crypto" && (
                   <p className="mt-3 text-xs text-neutral-500">
                     After you place the order you&apos;ll get a short reference to put in the {METHOD_LABEL[paymentMethod]} transfer note.
                     The shop&apos;s purse keeper confirms it, then the shop starts on your order.
                   </p>
                 )}
                 <p className="mt-3 text-xs text-neutral-600">At handover, give the last 4 digits of your phone to confirm — to your runner, or at the counter if you're picking up.</p>
-                {paymentMethod && paymentMethod !== "card" && paymentMethod !== "waychit" && <PaymentTimingNote method={paymentMethod} className="mt-2" />}
+                {paymentMethod && paymentMethod !== "card" && paymentMethod !== "waychit" && paymentMethod !== "crypto" && <PaymentTimingNote method={paymentMethod} className="mt-2" />}
               </div>
               {whatsappTo && (
                 <a
@@ -1020,7 +1036,7 @@ export default function OrderPage() {
             disabled={submitting}
             className="w-full rounded-2xl bg-orange-500 py-4 text-lg font-semibold text-white transition hover:bg-orange-400 disabled:opacity-50"
           >
-            {submitting ? (local && paymentMethod !== "card" && paymentMethod !== "waychit" ? "Placing order…" : "Starting secure checkout…") : local && paymentMethod !== "card" && paymentMethod !== "waychit" ? "Place order" : "Continue to Payment 🔒"}
+            {submitting ? (local && paymentMethod !== "card" && paymentMethod !== "waychit" && paymentMethod !== "crypto" ? "Placing order…" : "Starting secure checkout…") : local && paymentMethod !== "card" && paymentMethod !== "waychit" && paymentMethod !== "crypto" ? "Place order" : "Continue to Payment 🔒"}
           </button>
           <IntlPaymentNote className="mt-1" />
         </div>
