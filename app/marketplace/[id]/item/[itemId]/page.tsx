@@ -29,7 +29,7 @@ async function load(id: string, itemId: string) {
   const { data: product } = await supabase
     .from("products")
     .select(`id, vendor_id, name, category, description, price, inventory_count, image_url, status, is_public, weight_g, length_cm, width_cm, height_cm, origin_country, specs, ${VARIANT_COLUMNS}`)
-    .eq("id", Number(itemId)).eq("vendor_id", Number(id)).maybeSingle();
+    .eq("id", Number(itemId)).eq("vendor_id", Number(id)).eq("on_marketplace", true).maybeSingle();
   if (!product) return null;
   // Size options: every size of this item the visitor may see (RLS decides),
   // listed ones only, plus the one being viewed.
@@ -40,7 +40,7 @@ async function load(id: string, itemId: string) {
     // Every size of the item (owner, 2026-11-05): off-sale sizes are listed as
     // "Out of stock". Service role, display fields only, this item's group only.
     serviceClient().from("products").select("id, name, price, inventory_count, status, is_public, variant_label")
-      .eq("vendor_id", product.vendor_id).or(`id.eq.${key},variant_of.eq.${key}`),
+      .eq("vendor_id", product.vendor_id).eq("on_marketplace", true).or(`id.eq.${key},variant_of.eq.${key}`),
   ]);
   const sizes = ((sibs ?? []) as { id: number; name: string | null; price: number | null; inventory_count: number | null; status: string | null; is_public: boolean | null; variant_label: string | null }[])
     .filter((o) => o.id === product.id || !!o.variant_label)

@@ -95,6 +95,7 @@ export default async function VendorDetailPage({
     .eq("vendor_id", vendorId)
     .eq("status", "published")
     .eq("is_public", true)
+    .eq("on_marketplace", true)
     .order("created_at", { ascending: false });
 
   const products = (productData ?? []) as Product[];

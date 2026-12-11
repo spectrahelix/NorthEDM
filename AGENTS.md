@@ -201,6 +201,24 @@ Built for the first real vendor and now the standard for anything new:
   apply, shop setup, store pages). The links live only in `utils/socials.ts`;
   a blank one hides its button and both blank hide the block. Never guess an
   address — fill in what the owner gives.
+- **Sync inventory — where each item sells (2026-12-10, owner):** a shop has
+  ONE item list (`products`); the marketplace/store pages and the FestDash
+  menu both read it, so there is nothing to copy between them. Two switches
+  per row, `on_marketplace` and `on_festdash` (both default true), say where
+  it sells. The seller sets them on **`/vendor/sync`** ("🔄 Sync inventory" on
+  My Shop, the inventory dashboard and the FestDash dashboard;
+  `/api/vendor/products/channels`, Square-synced items included). Every
+  marketplace-side reader filters `on_marketplace` (store page incl. its
+  off-sale list, market page, item page + sizes, country hub, search, store
+  checkout); the FestDash menu and order route filter `on_festdash`. A new
+  reader of `products` for either side adds its filter. Draft/published is
+  still the one on-sale switch. The owner insert/update/delete policies on
+  `products` admit `is_festdash_vendor` as well as `is_marketplace` — a
+  FestDash-only seller was refused by RLS before this.
+- **The "My Shop" tab (2026-12-10, owner):** the nav tab to `/shop` is
+  labelled **My Shop** (was "Shop"), to set it apart from the Marketplace
+  (every vendor). `/shop` still redirects as before. Shop owners also keep the
+  older "My Shop" link to the hub `/vendor`.
 - **Long forms** (anything a person fills in for more than a minute, especially
   with a photo picker): `useUnsavedDraft` from `utils/useUnsavedDraft.ts` restores
   the draft if a phone reloads the tab. The service worker already refuses to
