@@ -213,18 +213,17 @@ export default async function FestDashPage() {
           </div>
           <div className="mt-6 flex flex-wrap justify-center gap-y-3">
             <Link
-              href="/festdash/africa"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.03] px-4 py-2 text-sm text-neutral-300 transition hover:border-orange-500/40 hover:text-orange-300"
-            >
-              <span aria-hidden>🌍</span> In Africa? Use FestDash Africa →
-            </Link>
-            <Link
               href="/rescue"
-              className="ml-3 inline-flex items-center gap-2 rounded-full border border-red-500/40 bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-500/20"
+              className="inline-flex items-center gap-2 rounded-full border border-red-500/40 bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-500/20"
             >
               <span aria-hidden>🆘</span> Rescue
             </Link>
           </div>
+          {/* This is the US page. Other countries are one quiet link away (owner, 2026-12-10). */}
+          <p className="mt-5 text-xs text-neutral-500">
+            Outside the US?{" "}
+            <Link href="/festdash/africa" className="underline underline-offset-4 hover:text-neutral-300">FestDash in other countries →</Link>
+          </p>
         </div>
       </section>
 
