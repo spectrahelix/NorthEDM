@@ -241,6 +241,16 @@ Built for the first real vendor and now the standard for anything new:
   same agreement under its buttons. Nothing @northedm.com receives mail (no MX
   records, checked 2026-12-10): the contact address on legal pages is
   northedm1@gmail.com until Workspace is set up.
+- **Shop hours (2026-12-10, owner):** each shop has an open/closed switch
+  (`vendors.accepting_orders`) and optional opening hours (`vendors.open_hours`:
+  null = open any time, the default; else `{ tz, days[7] of {open, close} |
+  null }`, Sunday first, a close earlier than the open runs past midnight).
+  `shopOpenState()` in `utils/shopHours.ts` is the one rule. The shop sets
+  them in `ShopHoursCard` (FestDash dashboard and My Shop; `/api/vendor/hours`,
+  service role). They apply to **FestDash orders**: `/api/festdash/orders`
+  refuses a closed shop (409), and `/api/festdash/vendors` and the menu route
+  return `open` + a note the order page shows. Store (parcel) checkout is not
+  gated by hours. Both columns are granted to anon/authenticated.
 - **Long forms** (anything a person fills in for more than a minute, especially
   with a photo picker): `useUnsavedDraft` from `utils/useUnsavedDraft.ts` restores
   the draft if a phone reloads the tab. The service worker already refuses to

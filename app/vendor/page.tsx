@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { BackBar } from "@/app/components/BackBar";
 import { PayoutsCard } from "@/app/components/PayoutsCard";
+import { ShopHoursCard } from "@/app/components/ShopHoursCard";
 import { BridgeIntake } from "@/app/components/festdash/BridgeIntake";
 import { AccentPicker } from "@/app/components/AccentPicker";
 import { formatMoney } from "@/utils/money";
@@ -142,6 +143,8 @@ export default function MyShopPage() {
           </span>
           <span className="shrink-0 rounded-xl bg-[#00D4FF] px-4 py-2 text-sm font-semibold text-black">Open</span>
         </Link>
+
+        {me.festdash && <div className="mt-4"><ShopHoursCard /></div>}
 
         {/* Shop controls */}
         <section className="mt-4 grid gap-3 sm:grid-cols-2">

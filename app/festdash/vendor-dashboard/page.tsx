@@ -6,6 +6,7 @@ import { createClient } from "@/utils/supabase/client";
 import { formatMoney } from "@/utils/money";
 import { DEFAULT_SPLITS, platformShareBps } from "@/utils/gambiaPay";
 import { BillingCard } from "@/app/components/BillingCard";
+import { ShopHoursCard } from "@/app/components/ShopHoursCard";
 type Order = {
   id: string;
   customer_name: string;
@@ -227,6 +228,8 @@ export default function VendorDashboard() {
         </div>
 
         {/* Monthly FestDash listing (card rail only; wallet-rail shops pay their coordinator) */}
+        <ShopHoursCard />
+
         <BillingCard kind="festdash" what="FestDash listing" />
 
         {/* Stripe payouts status */}
