@@ -8,6 +8,7 @@ import { UserPopover } from "@/app/components/UserPopover";
 import { RankBadge } from "@/app/components/RankBadge";
 import { AvatarBorder } from "@/app/components/AvatarBorder";
 import { getUserProfileMap, profileTags } from "@/utils/supabase/user-profiles";
+import { blockedIds } from "@/utils/blocks";
 import { getProfile } from "@/utils/supabase/profile";
 
 type Thread = {
@@ -79,7 +80,9 @@ export default async function ThreadDetailPage({
   if (threadError || !threadData) notFound();
 
   const thread = threadData as Thread;
-  const replies = (repliesData ?? []) as Reply[];
+  // Replies by members this person blocked are hidden from them.
+  const blocked = await blockedIds(supabase, user?.id);
+  const replies = ((repliesData ?? []) as Reply[]).filter((r) => !blocked.has(r.user_id));
 
   const allUserIds = [
     ...new Set([thread.user_id, ...replies.map((r) => r.user_id)]),

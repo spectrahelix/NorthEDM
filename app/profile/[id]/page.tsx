@@ -7,6 +7,7 @@ import { RankBadge } from "@/app/components/RankBadge";
 import { getRoleColor } from "@/app/components/roleColors";
 import { ProfileHeader } from "@/app/components/ProfileHeader";
 import { MessageBlockButton } from "@/app/components/MessageBlockButton";
+import { ReportButton } from "@/app/components/ReportModal";
 import { ArtisanWorks } from "@/app/components/ArtisanWorks";
 import { ArtisanProfessionalDetails } from "@/app/components/ArtisanProfessionalDetails";
 import { ProfileCTAs } from "@/app/components/ProfileCTAs";
@@ -192,6 +193,7 @@ export default async function ProfilePage({
                     <Link href={currentUser ? `/messages?to=${id}` : "/signup"} className="rounded-xl bg-[#3AFFD4]/10 px-4 py-2 text-sm text-[#3AFFD4] transition hover:bg-[#3AFFD4]/20">Send message</Link>
                   )}
                   {currentUser && <MessageBlockButton viewerId={currentUser.id} memberId={id} memberName={profile.display_name} blocked={!!messageBlock} />}
+                  {currentUser && <ReportButton reporterId={currentUser.id} reportedUserId={id} label="Report member" />}
                 </>
               )
             }

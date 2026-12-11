@@ -5,7 +5,7 @@ export const metadata = {
   description: "How NorthEDM collects, uses, and protects your information.",
 };
 
-const UPDATED = "June 19, 2026";
+const UPDATED = "December 10, 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
 
         <p className="mt-6 text-sm leading-relaxed text-neutral-400">
           NorthEDM LLC (&quot;NorthEDM&quot;, &quot;we&quot;, &quot;us&quot;) operates the community
-          hub, vendor marketplace, and FestDash delivery network at northedm.com. This policy
+          hub, vendor marketplace, FestDash / FestEats delivery network, and Rescue feature at northedm.com and in the NorthEDM Android app. This policy
           explains what we collect, why, and your choices.
         </p>
 
@@ -35,6 +35,10 @@ export default function PrivacyPage() {
             <li><span className="text-neutral-300">Account info:</span> when you sign up with email or Google, we receive your name, email address, and (for Google) your profile picture. Passwords are handled by our auth provider and never stored by us in plain text.</li>
             <li><span className="text-neutral-300">Profile:</span> display name, bio, home city, avatar, and any cosmetic items you select.</li>
             <li><span className="text-neutral-300">FestDash orders:</span> to deliver to you, we collect your order, delivery window, campsite/landmark details, phone number, optional campsite/vehicle photos, and — only if you grant permission — a one-time GPS location to help your runner find you.</li>
+            <li><span className="text-neutral-300">Location:</span> only for the features that need it, and only after you allow it on your device. A FestDash runner&apos;s position is shared with the customer during a delivery; a customer may choose to share a live position with their runner (it is deleted when sharing stops or the order ends); and while a Rescue request is open, your position updates for the responders until it is resolved or cancelled. We do not track location in the background.</li>
+            <li><span className="text-neutral-300">Rescue requests:</span> the kind of help you asked for, your position or the description you gave, the time, and who responded.</li>
+            <li><span className="text-neutral-300">Festival check-ins:</span> which festival you checked in to and when. Other members see only how many people are checked in.</li>
+            <li><span className="text-neutral-300">Posts, messages and blocks:</span> forum posts and replies, direct messages, reports you send to the moderators, and the list of members you have blocked.</li>
             <li><span className="text-neutral-300">Payments:</span> card payments are processed by Stripe; we do not store full card numbers. We retain order totals, store-credit balances, and referral/commission records.</li>
             <li><span className="text-neutral-300">Usage:</span> anonymous, privacy-light analytics (page paths, an anonymous browser id, referrer) to understand site traffic. No third-party advertising trackers.</li>
           </ul>
@@ -47,7 +51,8 @@ export default function PrivacyPage() {
         <Section title="When we share it">
           <ul className="list-disc space-y-1.5 pl-5">
             <li><span className="text-neutral-300">Vendors &amp; runners:</span> for a FestDash order, the assigned vendor and delivery runner receive the details needed to fulfill it (your name, delivery location, contact, and order).</li>
-            <li><span className="text-neutral-300">Service providers:</span> Supabase (database/auth), Stripe (payments), Vercel (hosting/analytics), Google (sign-in), and ntfy (operator notifications). They process data only to provide their service.</li>
+            <li><span className="text-neutral-300">Rescue responders:</span> a Rescue request, with your username, position and saved phone number, is shown to the responders registered for that festival and to NorthEDM&apos;s admins.</li>
+            <li><span className="text-neutral-300">Service providers:</span> Supabase (database/auth), Stripe (payments), Vercel (hosting/analytics), Google (sign-in), Mapbox (maps and walking routes), Brevo (email), and ntfy (operator notifications). They process data only to provide their service.</li>
             <li><span className="text-neutral-300">Legal:</span> when required by law or to protect users and the platform.</li>
           </ul>
           <p>We do not sell your personal information.</p>
@@ -58,7 +63,8 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="Your choices &amp; rights">
-          <p>You can edit your profile, and request access to or deletion of your account and associated data at any time from your account settings or by contacting us. Deleting your account removes your profile and personal data, subject to records we must retain for legal or financial reasons.</p>
+          <p>You can edit your profile at any time, block another member from their profile or from Messages, and delete your account yourself at{" "}
+            <Link className="text-[#3AFFD4] hover:underline" href="/account/delete">northedm.com/account/delete</Link> (also linked from Edit profile), or by emailing us from the address on your account. Deleting your account removes your sign-in, profile, forum posts and replies, direct messages, check-ins, Rescue requests, blocks and notifications. Order and payment records are kept, with your account removed from them, for as long as tax, accounting and payment-dispute rules require. If a shop, earnings or payouts are attached to the account, we settle those first and then delete it. You can also ask us for a copy of your data.</p>
         </Section>
 
         <Section title="Data retention &amp; security">
@@ -70,7 +76,7 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="Changes & contact">
-          <p>We may update this policy; material changes will be posted here with a new date. Questions? Email <a className="text-[#3AFFD4] hover:underline" href="mailto:support@northedm.com">support@northedm.com</a>.</p>
+          <p>We may update this policy; material changes will be posted here with a new date. Questions? Email <a className="text-[#3AFFD4] hover:underline" href="mailto:northedm1@gmail.com">northedm1@gmail.com</a>.</p>
         </Section>
 
         <div className="mt-10 border-t border-white/10 pt-6 text-sm">

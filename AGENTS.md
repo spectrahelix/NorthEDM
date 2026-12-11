@@ -219,6 +219,28 @@ Built for the first real vendor and now the standard for anything new:
   labelled **My Shop** (was "Shop"), to set it apart from the Marketplace
   (every vendor). `/shop` still redirects as before. Shop owners also keep the
   older "My Shop" link to the hub `/vendor`.
+- **Google Play readiness (2026-12-10, owner):** three things Play's review
+  looks for, all built into the site because the Android app is a shell that
+  loads it. (1) **Delete my account** — `/account/delete` (linked from Edit
+  profile, the Terms and the Privacy Policy; this is the "account deletion
+  URL" for Play Console) → `/api/account/delete`. An ordinary member is
+  deleted on the spot (`auth.admin.deleteUser`; the FK cascades take profile,
+  posts, messages, check-ins; order rows keep with the customer link nulled).
+  An account with a shop, promoter, runner or audio-seller row is NOT deleted:
+  the owner is alerted (`notifyAccountDeletion`) and finishes it in
+  /admin/users. An order in progress refuses; archon/warden/owner are refused.
+  A check that can't be read counts as "something is there". (2) **Block** —
+  one table, `message_blocks`; `MessageBlockButton` ("Block member") on
+  profiles and in Messages. The DB policy stops DMs both ways, and
+  `blockedIds()` in `utils/blocks.ts` hides the blocked member's forum threads
+  and replies from the blocker. A new place that shows members' posts filters
+  with it. Profiles also have **Report member** (`ReportButton` with `label`).
+  (3) **Terms at signup** — the signup form's tick box is required and
+  `/api/auth/signup` refuses without `acceptTerms`; the time is stored in
+  `user_profiles.terms_accepted_at` (private column). `SocialAuth` states the
+  same agreement under its buttons. Nothing @northedm.com receives mail (no MX
+  records, checked 2026-12-10): the contact address on legal pages is
+  northedm1@gmail.com until Workspace is set up.
 - **Long forms** (anything a person fills in for more than a minute, especially
   with a photo picker): `useUnsavedDraft` from `utils/useUnsavedDraft.ts` restores
   the draft if a phone reloads the tab. The service worker already refuses to

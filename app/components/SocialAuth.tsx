@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { createClient } from "@/utils/supabase/client";
 
 type Provider = "google" | "apple" | "discord" | "facebook";
@@ -87,6 +88,13 @@ export function SocialAuth({ next = "/feed" }: { next?: string }) {
           Continue with {p.label}
         </button>
       ))}
+      {ENABLED.length > 0 && (
+        <p className="text-center text-xs text-neutral-500">
+          By continuing you agree to the{" "}
+          <Link href="/terms" className="text-[#3AFFD4] underline underline-offset-4">Terms of Service</Link> and{" "}
+          <Link href="/privacy" className="text-[#3AFFD4] underline underline-offset-4">Privacy Policy</Link>.
+        </p>
+      )}
     </div>
   );
 }

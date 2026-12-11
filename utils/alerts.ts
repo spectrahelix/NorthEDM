@@ -276,3 +276,20 @@ export async function notifyProductRequest(opts: { item: string; quantity: numbe
     pushOwner("New item request", message, url),
   ]);
 }
+
+/** A member deleted their account, or asked to and needs the owner to finish it. */
+export async function notifyAccountDeletion(opts: { who: string; email?: string | null; outcome: "deleted" | "requested"; reasons?: string[] }) {
+  const who = opts.email ? `${opts.who} (${opts.email})` : opts.who;
+  if (opts.outcome === "deleted") {
+    await emailOwner(`Account deleted — ${opts.who}`, `${who} deleted their account from /account/delete. Their profile, posts and messages are gone; order records are kept without the account.`);
+    return;
+  }
+  const path = "/admin/users";
+  const url = SITE_URL ? `${SITE_URL}${path}` : path;
+  const message = `${who} asked to delete their account. It wasn't deleted automatically because: ${(opts.reasons ?? []).join("; ") || "the deletion did not complete"}. Settle what is open, then delete the account in Admin → Users and email them.`;
+  await Promise.allSettled([
+    notifyAdminsInApp("account_deletion", `${opts.who} asked to delete their account`, path),
+    emailOwner(`🗑 Account deletion request — ${opts.who}`, `${message}\n\n${url}`),
+    pushOwner("Account deletion request", opts.who.slice(0, 180), url),
+  ]);
+}
