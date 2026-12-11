@@ -17,7 +17,7 @@ import {
 
 
 export async function POST(req: NextRequest) {
-  const { email, password, username: typedUsername, origin: rawOrigin, referralCode, website, elapsedMs, next: rawNext } =
+  const { email, password, username: typedUsername, origin: rawOrigin, referralCode, website, elapsedMs, next: rawNext, acceptTerms } =
     (await req.json()) as {
       email: string;
       password: string;
@@ -27,6 +27,7 @@ export async function POST(req: NextRequest) {
       referralCode?: string;
       website?: string;
       elapsedMs?: number;
+      acceptTerms?: boolean;
     };
 
   // Honeypot: a field positioned off-screen, hidden from people but present in
@@ -55,6 +56,14 @@ export async function POST(req: NextRequest) {
 
   if (!email || !password || !rawOrigin) {
     return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
+  }
+  // Nobody gets an account without agreeing to the Terms (2026-12-10). A page
+  // loaded before the tick box existed sends nothing, hence the reload hint.
+  if (acceptTerms !== true) {
+    return NextResponse.json(
+      { error: "Please tick the box to agree to the Terms of Service and Privacy Policy. If you don't see one, reload this page." },
+      { status: 400 }
+    );
   }
   // The username is optional (owner, 2026-11-05): left blank, it defaults to
   // the start of the email address (suggestUsername), made unique below. A
@@ -243,7 +252,7 @@ export async function POST(req: NextRequest) {
   // one whose generics don't match.
   async function seedProfiles(userId: string) {
     await Promise.all([
-      admin.from("user_profiles").upsert({ id: userId, username, username_chosen_at: new Date().toISOString() }, { onConflict: "id" }),
+      admin.from("user_profiles").upsert({ id: userId, username, username_chosen_at: new Date().toISOString(), terms_accepted_at: new Date().toISOString() }, { onConflict: "id" }),
       admin.from("user_profiles").upsert({
         id: userId,
         display_name: username,

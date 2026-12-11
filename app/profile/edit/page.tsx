@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
@@ -434,6 +435,11 @@ export default function EditProfilePage() {
         {userId && profile && (
           <ArtisanEditor userId={userId} profile={profile} />
         )}
+
+        <p className="mt-12 border-t border-white/10 pt-6 text-sm text-neutral-500">
+          Leaving NorthEDM?{" "}
+          <Link href="/account/delete" className="text-[#FF5C3A] underline underline-offset-4">Delete my account</Link>
+        </p>
       </div>
     </main>
   );

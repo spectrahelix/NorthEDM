@@ -39,10 +39,11 @@ export function MessageBlockButton({ viewerId, memberId, memberName, blocked, on
         type="button"
         onClick={toggleBlock}
         disabled={busy}
-        aria-label={`${blocked ? "Unblock" : "Block"} messages with ${memberName}`}
+        aria-label={`${blocked ? "Unblock" : "Block"} ${memberName}`}
+        title={blocked ? "They can message you again and their forum posts show again." : "They can't message you and their forum posts are hidden from you."}
         className="min-h-9 rounded-lg border border-white/15 px-3 py-1.5 text-sm text-neutral-300 transition hover:bg-white/5 hover:text-white disabled:opacity-50"
       >
-        {busy ? "Saving…" : blocked ? "Unblock messages" : "Block messages"}
+        {busy ? "Saving…" : blocked ? "Unblock member" : "Block member"}
       </button>
       {error && <p role="alert" className="mt-1 text-xs text-[#FF6B6B]">{error}</p>}
     </div>
