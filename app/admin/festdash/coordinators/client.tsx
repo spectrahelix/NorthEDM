@@ -20,7 +20,7 @@ type LedgerRow = {
   shop_cents: number; owner_cents: number; coordinator_cents: number; runner_cents?: number | null; collected_by?: string | null; method: string | null; reference: string | null;
   note: string | null; created_at: string; received_at: string | null; received_usd_cents: number | null;
 };
-type Settings = { sale_owner_bps: number; sale_coordinator_bps: number; delivery_extra_bps?: number; subscription_fee_cents: number; subscription_coordinator_bps: number; bundle_fee_cents?: number; mint_max_percent_off?: number; mint_max_amount_off_cents?: number; service_fee_bps?: number; service_fee_min_cents?: number; local_wallets_enabled?: boolean; remit_fee_bps?: number; crypto_enabled?: boolean; crypto_fee_bps?: number; brand_code_discount_bps?: number; brand_code_commission_bps?: number; festdash_passes?: { key: string; label: string; days: number; price_cents: number }[] };
+type Settings = { sale_owner_bps: number; sale_coordinator_bps: number; delivery_extra_bps?: number; subscription_fee_cents: number; subscription_coordinator_bps: number; bundle_fee_cents?: number; mint_max_percent_off?: number; mint_max_amount_off_cents?: number; service_fee_bps?: number; service_fee_min_cents?: number; local_wallets_enabled?: boolean; remit_fee_bps?: number; crypto_enabled?: boolean; crypto_fee_bps?: number; chart_pdf_enabled?: boolean; chart_pdf_price_cents?: number; brand_code_discount_bps?: number; brand_code_commission_bps?: number; festdash_passes?: { key: string; label: string; days: number; price_cents: number }[] };
 type Data = {
   held_commissions?: Record<string, number>; promoters: Promoter[]; vendors: Vendor[]; ledger: LedgerRow[]; settings: Settings | null };
 
@@ -145,6 +145,16 @@ export default function CoordinatorsClient() {
               </label>
             </div>
             <p className="mt-2 text-xs text-neutral-500">The transfer fee is added to every card order from a Gambian shop and stays with you, to cover what Remitly charges to send the shop&apos;s and coordinator&apos;s shares.</p>
+
+            <p className={label + " mt-5"}>Apps and Tools — birth chart PDF</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div><span className={label}>Price per PDF after the first ($)</span><input className={input + " w-full"} value={(settings.chart_pdf_price_cents ?? 99) / 100} onChange={(e) => setSettings({ ...settings, chart_pdf_price_cents: Math.round(Number(e.target.value) * 100) })} /></div>
+              <label className="flex items-center gap-2 text-sm text-neutral-300 sm:col-span-2">
+                <input type="checkbox" checked={!!settings.chart_pdf_enabled} onChange={(e) => setSettings({ ...settings, chart_pdf_enabled: e.target.checked })} />
+                Charge for birth chart PDFs. First PDF free per member, then this price; promoters, wardens and archons never pay. Off = every PDF is free and needs no account.
+              </label>
+            </div>
+            <p className="mt-2 text-xs text-neutral-500">Only the PDF is charged for. The calculation, the chart on screen and the word and number tools are always free.</p>
 
             <p className={label + " mt-5"}>NorthEDM shop — promoter codes</p>
             <div className="grid gap-3 sm:grid-cols-4">

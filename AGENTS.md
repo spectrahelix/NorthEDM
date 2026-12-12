@@ -1117,10 +1117,30 @@ lives in `utils/numerology/` — one copy, shared with the agent skill:
 - `utils/numerology/*.ts` import each other with `.ts` extensions
   (`allowImportingTsExtensions`) so Node can run them directly for tests and
   the skill. Keep them erasable TypeScript (no enums/namespaces).
-- **Legal posture** (owner informed 2026-11-03, not legal advice): free tool,
-  reflective wording. Pennsylvania 18 Pa.C.S. § 7104 makes predicting the
+- **Legal posture** (owner informed 2026-11-03, not legal advice): reflective
+  wording, no predictions. Pennsylvania 18 Pa.C.S. § 7104 makes predicting the
   future *for gain* "by the movements of the heavenly bodies" a misdemeanor —
   don't charge for readings/predictions without a lawyer's OK.
+- **Birth chart PDF pricing — built, SWITCHED OFF (owner, 2026-12-12)** —
+  `utils/chartPdf.ts`. The owner's rule: **the calculation is never charged
+  for** — the chart on screen and the word and number tools are free for
+  everyone, with no account. Only **making the PDF** of a birth chart is
+  counted: a member's first PDF is free, each later one costs
+  `chart_pdf_price_cents` (99) by card first, and promoters, wardens and
+  archons never pay (`chartPdfExempt`). `/api/apps-tools/astrology-hebrew/pdf`
+  (GET status; POST `use` / `checkout`), table `chart_pdf_uses` (service role
+  only; one free row per member by unique index, one row per paid Stripe
+  session, `kind = chart_pdf` in the FestDash webhook). Nothing about the
+  chart is stored; one chart = who/when/where (`chartKey`), so picking a
+  different matching word never costs again, and the entries are kept in
+  `sessionStorage` across the sign-in or the payment. A locked chart prints as
+  a one-line note (`.ne-pdf-locked` in the page's print CSS). **Live only when
+  `coordinator_program_settings.chart_pdf_enabled` is on** (checkbox and price
+  on /admin/festdash/coordinators); off = every PDF free, no sign-in, as
+  before. The owner's position is that a PDF fee is not a fee for a reading;
+  whether § 7104 sees it that way is a lawyer's call, and so is the switch.
+  Not settled: Google Play's rule that digital goods bought inside an Android
+  app use Play billing — this is a card payment through Stripe.
 - A friend's book calculator may be added **only with his written permission**;
   methods go in `.claude/skills/hebrew-birth-chart/reference/book-notes.md`.
 
