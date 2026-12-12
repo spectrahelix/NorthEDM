@@ -126,6 +126,10 @@ export async function PATCH(req: Request) {
     const cf = n(body.crypto_fee_bps, 0, 2000);
     if (cf != null) patch.crypto_fee_bps = cf;
     if (typeof body.crypto_enabled === "boolean") patch.crypto_enabled = body.crypto_enabled;
+    // Birth chart PDF pricing (utils/chartPdf.ts): switch + price. Stripe's minimum charge is 50 cents.
+    const pp = n(body.chart_pdf_price_cents, 50, 5000);
+    if (pp != null) patch.chart_pdf_price_cents = pp;
+    if (typeof body.chart_pdf_enabled === "boolean") patch.chart_pdf_enabled = body.chart_pdf_enabled;
     // NorthEDM brand shop promoter codes (utils/brandShop.ts).
     const bd = n(body.brand_code_discount_bps, 0, 5000), bc = n(body.brand_code_commission_bps, 0, 5000);
     if (bd != null) patch.brand_code_discount_bps = bd; if (bc != null) patch.brand_code_commission_bps = bc;

@@ -11,6 +11,7 @@ import { handleSubscriptionEvent } from "@/utils/billing";
 import { sendOrderEmails } from "@/utils/orderEmails";
 import { activatePass } from "@/utils/festdashPass";
 import { handleAudioEvent } from "@/utils/artisanAudioServer";
+import { addPaidChartPdf } from "@/utils/chartPdf";
 
 // FestDash Stripe webhook. Orders are created with capture_method=manual, so a
 // completed Checkout means the card is AUTHORIZED (funds held in escrow), not
@@ -101,6 +102,12 @@ export async function POST(req: Request) {
     const session = event.data.object as Stripe.Checkout.Session;
     const passId = session.metadata?.pass_id || session.client_reference_id;
     if (passId && session.payment_status === "paid") await activatePass(db, passId);
+  } else if (event.type === "checkout.session.completed" &&
+      (event.data.object as Stripe.Checkout.Session).metadata?.kind === "chart_pdf") {
+    // One more birth chart PDF paid for (utils/chartPdf.ts). Idempotent per session.
+    const session = event.data.object as Stripe.Checkout.Session;
+    const uid = session.metadata?.user_id;
+    if (uid && session.payment_status === "paid") await addPaidChartPdf(db, uid, session.id, session.amount_total ?? null);
   } else if (event.type === "checkout.session.completed" &&
       !(event.data.object as Stripe.Checkout.Session).metadata?.kind) {
     // FestDash order — the fallback for sessions with no `kind`. The guard matters:
