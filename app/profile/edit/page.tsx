@@ -12,6 +12,7 @@ import { VendorEditor } from "./VendorEditor";
 import { ArtisanEditor } from "./ArtisanEditor";
 import { ShowsEditor } from "./ShowsEditor";
 import { ACCEPT_WEB_IMAGES, toWebImage } from "@/utils/webImage";
+import { AppTesterNudge } from "@/app/components/AppTesterNudge";
 
 export default function EditProfilePage() {
   const router = useRouter();
@@ -173,6 +174,7 @@ export default function EditProfilePage() {
           Profile
         </p>
         <h1 className="mb-6 font-bebas text-5xl tracking-wide">Edit Profile</h1>
+        {isWelcome && <AppTesterNudge />}
 
         {/* Header — same component as the public profile */}
         <div className="mb-8">

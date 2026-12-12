@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { publicVendorIds } from "@/utils/vendorVisibility";
 import { NAV_LINKS } from "@/app/components/navLinks";
 import { FestCheckIn } from "@/app/components/FestCheckIn";
+import { serviceClient } from "@/utils/coordinator";
+import { loadAppTesting } from "@/utils/appTesting";
 
 export const metadata: Metadata = {
   title: "NorthEDM — Unite the Northeast",
@@ -53,6 +55,9 @@ const FEATURES = [
 
 export default async function HomePage() {
   const supabase = await createClient();
+  // Android tester call-out: shown only when there is a group to join or the
+  // Play tester link works (utils/appTesting.ts).
+  const testing = await (async () => loadAppTesting(serviceClient()))().catch(() => ({ show: false }));
   // Hand-written vendor cards below are typed in, not read from the database,
   // so suspension can't hide them on its own — each is gated here.
   const publicVendors = await publicVendorIds([5, 6, 8]);
@@ -92,10 +97,8 @@ export default async function HomePage() {
     <main className="min-h-screen text-neutral-100">
 
       {/* ── Beta tester call-out ─────────────────────────────── */}
-      <a
-        href="https://play.google.com/apps/testing/com.northedm.app"
-        target="_blank"
-        rel="noopener noreferrer"
+      {testing.show && <Link
+        href="/android"
         className="group block border-b border-white/10"
         style={{
           background:
@@ -114,7 +117,7 @@ export default async function HomePage() {
             Become a Tester →
           </span>
         </div>
-      </a>
+      </Link>}
 
       {/* ── Hero ──────────────────────────────────────────────── */}
       <section className="relative overflow-hidden">
