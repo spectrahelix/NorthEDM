@@ -241,6 +241,19 @@ Built for the first real vendor and now the standard for anything new:
   same agreement under its buttons. Nothing @northedm.com receives mail (no MX
   records, checked 2026-12-10): the contact address on legal pages is
   northedm1@gmail.com until Workspace is set up.
+- **Android app testers (2026-12-12, owner)** — `utils/appTesting.ts`. Play's
+  closed test needs testers on a list, and Play's API manages that list only
+  as **Google Groups**, never single emails. So the list is ONE Google Group
+  anyone can join by themselves; joining it is what makes someone a tester,
+  with nothing for the owner to do per person. Two settings on
+  /admin/festdash/coordinators: `app_tester_group` (name@googlegroups.com;
+  blank = no join step) and `app_testing_live` (on only once Google has
+  approved the test and the tester link works — a dead "App not available"
+  link was on the home page before this). **`/android`** is the one page with
+  the steps (join the group → become a tester → install, 14 days); the home
+  banner and `AppTesterNudge` on the welcome screen link to it and show only
+  when there is a group or the link is live. `/api/app-testing` returns the
+  tester link only when live. Don't put the Play tester link anywhere else.
 - **Shop hours (2026-12-10, owner):** each shop has an open/closed switch
   (`vendors.accepting_orders`) and optional opening hours (`vendors.open_hours`:
   null = open any time, the default; else `{ tz, days[7] of {open, close} |

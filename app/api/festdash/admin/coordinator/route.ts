@@ -1,3 +1,4 @@
+import { GROUP_RE } from "@/utils/appTesting";
 import { NextResponse } from "next/server";
 import { adminGuard } from "@/utils/admin";
 import { enrollCoordinatorShop } from "@/utils/coordinator";
@@ -126,6 +127,13 @@ export async function PATCH(req: Request) {
     const cf = n(body.crypto_fee_bps, 0, 2000);
     if (cf != null) patch.crypto_fee_bps = cf;
     if (typeof body.crypto_enabled === "boolean") patch.crypto_enabled = body.crypto_enabled;
+    // Android app testers (utils/appTesting.ts): the Google Group people join, and whether the Play link works yet.
+    if (typeof body.app_tester_group === "string") {
+      const g = body.app_tester_group.trim().toLowerCase();
+      if (g && !GROUP_RE.test(g)) return NextResponse.json({ error: "The tester group must be a Google Group address, like name@googlegroups.com." }, { status: 400 });
+      patch.app_tester_group = g || null;
+    }
+    if (typeof body.app_testing_live === "boolean") patch.app_testing_live = body.app_testing_live;
     // Birth chart PDF pricing (utils/chartPdf.ts): switch + price. Stripe's minimum charge is 50 cents.
     const pp = n(body.chart_pdf_price_cents, 50, 5000);
     if (pp != null) patch.chart_pdf_price_cents = pp;
