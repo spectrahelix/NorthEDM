@@ -18,7 +18,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * walks a person through it; the home banner and the welcome nudge link there.
  */
 export const APP_PACKAGE = "com.northedm.app";
-export const TESTER_LINK = `https://play.google.com/apps/testing/${APP_PACKAGE}`;
+// The link Play Console gives for the closed test (owner, 2026-12-12).
+export const TESTER_LINK = `https://play.google.com/store/apps/details?id=${APP_PACKAGE}`;
 export const GROUP_RE = /^[a-z0-9][a-z0-9._-]*@googlegroups\.com$/i;
 
 export type AppTesting = { groupEmail: string | null; groupUrl: string | null; live: boolean; testerLink: string; show: boolean };

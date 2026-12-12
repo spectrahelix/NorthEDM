@@ -53,9 +53,9 @@ export default async function AndroidTestersPage() {
               {t.live ? (
                 <>
                   <p className="mt-2 text-sm leading-6 text-neutral-300">
-                    Open the Google Play page{t.groupUrl ? " with the same Google account" : ""} and tap <strong>Become a tester</strong>.
+                    Open the app on Google Play{t.groupUrl ? " with the same Google account" : ""}.
                   </p>
-                  <a href={t.testerLink} target="_blank" rel="noopener noreferrer" className={`${btn} mt-4`} style={grad}>Become a tester →</a>
+                  <a href={t.testerLink} target="_blank" rel="noopener noreferrer" className={`${btn} mt-4`} style={grad}>Open on Google Play →</a>
                 </>
               ) : (
                 <p className="mt-2 text-sm leading-6 text-neutral-300">
