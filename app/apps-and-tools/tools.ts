@@ -10,6 +10,22 @@ export type AppTool = {
 
 export const APP_TOOLS: AppTool[] = [
   {
+    id: "festdash",
+    title: "FestDash",
+    href: "/festdash",
+    description:
+      "Order from the vendors at your festival. A runner brings it to your campsite, or you pick it up, and a 4-digit code confirms the handover.",
+    category: "Festival delivery",
+  },
+  {
+    id: "rescue",
+    title: "Rescue Button",
+    href: "/rescue",
+    description:
+      "When responders are on duty at your festival, one press sends them your location. Free to use. In an emergency, call 911.",
+    category: "Safety",
+  },
+  {
     id: "astrology-hebrew-numerology",
     title: "Astrology and Hebrew Numerology Calculator",
     href: "/apps-and-tools/astrology-hebrew-numerology",
