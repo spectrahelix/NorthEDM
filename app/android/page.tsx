@@ -53,9 +53,9 @@ export default async function AndroidTestersPage() {
               {t.live ? (
                 <>
                   <p className="mt-2 text-sm leading-6 text-neutral-300">
-                    Open the app on Google Play{t.groupUrl ? " with the same Google account" : ""}.
+                    Open Google&apos;s tester page{t.groupUrl ? " with the same Google account" : ""} and tap <strong>Become a tester</strong>.
                   </p>
-                  <a href={t.testerLink} target="_blank" rel="noopener noreferrer" className={`${btn} mt-4`} style={grad}>Open on Google Play →</a>
+                  <a href={t.joinLink} target="_blank" rel="noopener noreferrer" className={`${btn} mt-4`} style={grad}>Become a tester →</a>
                 </>
               ) : (
                 <p className="mt-2 text-sm leading-6 text-neutral-300">
@@ -68,9 +68,12 @@ export default async function AndroidTestersPage() {
               <p className="font-dm-mono text-xs uppercase tracking-[0.2em] text-neutral-400">Step {++n}</p>
               <h2 className="mt-1 text-xl font-semibold">Install it and stay in for 14 days</h2>
               <p className="mt-2 text-sm leading-6 text-neutral-300">
-                The Google Play page gives you the download link once you are a tester. Keep the app installed and open
-                it now and then for two weeks.
+                Once you are a tester, Google Play lets you install the app. Keep it installed and open it now and
+                then for two weeks.
               </p>
+              {t.live && (
+                <a href={t.testerLink} target="_blank" rel="noopener noreferrer" className={`${btn} mt-4`} style={grad}>Open on Google Play →</a>
+              )}
             </li>
           </ol>
         )}
@@ -79,7 +82,8 @@ export default async function AndroidTestersPage() {
           <p className="mt-6 text-sm leading-6 text-neutral-500">
             No Android phone? Joining still helps: do the steps in any browser, signed in to your Google account.
             If Google Play says the app isn&apos;t available, check that you are signed in with the Google account that
-            joined{t.groupUrl ? " the group" : ""}.
+            joined{t.groupUrl ? " the group" : ""}. Opened this from Messenger, Facebook or Instagram? Their built-in
+            browser isn&apos;t signed in to Google: use its menu to open this page in Chrome first.
           </p>
         )}
       </div>
