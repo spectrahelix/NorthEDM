@@ -2,33 +2,34 @@
 
 _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and on demand with `node scripts/site-audit.mjs`. The weekly run also opens a dated GitHub issue labeled `weekly-audit` so nothing has to be checked by hand._
 
-**Last run:** 2026-12-07 21:50 UTC
-**Health:** 🔴 1 critical vulnerability · 🟠 2 high vulnerabilities
+**Last run:** 2026-12-15 05:00 UTC
+**Health:** 🟠 1 high vulnerability
 
 | Area | Result |
 | :-- | :-- |
-| Features (pages) | **97** routes (12 dynamic) |
-| API endpoints | **146** |
-| Users | **26** total · 1 new (7d) · 5 new (30d) |
-| Latest signup | 2026-12-06 (1d ago) |
+| Features (pages) | **108** routes (13 dynamic) |
+| API endpoints | **159** |
+| Users | **28** total · 2 new (7d) · 4 new (30d) |
+| Latest signup | 2026-12-14 (0d ago) |
 | Open bug/feedback reports | 0 of 13 total |
-| Security (npm audit) | 1 critical · 2 high · 9 moderate · 0 low |
+| Security (npm audit) | 0 critical · 1 high · 2 moderate · 0 low |
 | Wiring | ✅ consistent |
 | TypeScript | ✅ clean |
-| Migrations | 109 (latest: `20261118204500_protect_broadcast_identifiers.sql`) |
+| Migrations | 118 (latest: `20261212172500_app_testers.sql`) |
 | Env vars referenced | 27 |
 | TODO/FIXME | 0 |
 
-**High/critical advisories:** cross-spawn (critical), tar (high), ws (high)
+**High/critical advisories:** tar (high)
 
 <sub>FYI (not a problem): 25 env vars aren't set in CI — expected, CI has no Vercel secrets. Full list in docs/SITE_AUDIT.md.</sub>
 
 ---
 
-## Feature inventory (97 pages)
+## Feature inventory (108 pages)
 
 - `/[store]`
 - `/[store]/manage`
+- `/account/delete`
 - `/admin`
 - `/admin/analytics`
 - `/admin/artisans`
@@ -59,6 +60,7 @@ _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and o
 - `/admin/stores`
 - `/admin/users`
 - `/admin/vendors`
+- `/android`
 - `/apps-and-tools`
 - `/apps-and-tools/astrology-hebrew-numerology`
 - `/artisans`
@@ -73,7 +75,11 @@ _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and o
 - `/events`
 - `/feed`
 - `/feedback`
+- `/fest/[id]`
+- `/fest/add`
+- `/fest/approvals`
 - `/festdash`
+- `/festdash/africa`
 - `/festdash/commission-codes`
 - `/festdash/driver`
 - `/festdash/order`
@@ -109,6 +115,10 @@ _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and o
 - `/promote/terms`
 - `/quote/[token]`
 - `/requests`
+- `/rescue`
+- `/rescue/approvals`
+- `/rescue/dispatch`
+- `/rescue/respond`
 - `/reset-password`
 - `/shop`
 - `/shop/[slug]`
@@ -120,13 +130,15 @@ _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and o
 - `/terms`
 - `/vendor`
 - `/vendor/dashboard`
+- `/vendor/sync`
 - `/vendors`
 - `/vendors/apply`
 - `/verify-email`
 - `/wook-world`
 
-## API endpoints (146)
+## API endpoints (159)
 
+- `/api/account/delete`
 - `/api/admin/artisan`
 - `/api/admin/blocks`
 - `/api/admin/bug-reports`
@@ -159,7 +171,9 @@ _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and o
 - `/api/admin/user-tags`
 - `/api/admin/username-nudge`
 - `/api/admin/welcome-dms`
+- `/api/app-testing`
 - `/api/apps-tools/astrology-hebrew/calculate`
+- `/api/apps-tools/astrology-hebrew/pdf`
 - `/api/apps-tools/astrology-hebrew/resolve-place`
 - `/api/artisan/audio`
 - `/api/artisan/audio/purchases`
@@ -173,10 +187,13 @@ _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and o
 - `/api/billing/status`
 - `/api/billing/upgrade`
 - `/api/booking`
+- `/api/checkin`
 - `/api/cron/local-events`
 - `/api/cron/release-commissions`
 - `/api/cron/subscription-reminders`
 - `/api/feedback`
+- `/api/fest/submissions`
+- `/api/fest/submit`
 - `/api/festdash/admin/applications`
 - `/api/festdash/admin/applications/[id]`
 - `/api/festdash/admin/bridge`
@@ -231,6 +248,11 @@ _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and o
 - `/api/referrals/generate`
 - `/api/report`
 - `/api/requests`
+- `/api/rescue`
+- `/api/rescue/[id]`
+- `/api/rescue/apply`
+- `/api/rescue/approvals`
+- `/api/rescue/dispatch`
 - `/api/search`
 - `/api/shipping/quote`
 - `/api/shop/checkout`
@@ -250,6 +272,7 @@ _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and o
 - `/api/track`
 - `/api/vendor/bridge`
 - `/api/vendor/coordinator-book`
+- `/api/vendor/hours`
 - `/api/vendor/me`
 - `/api/vendor/metrics`
 - `/api/vendor/payouts`
@@ -257,6 +280,7 @@ _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and o
 - `/api/vendor/products`
 - `/api/vendor/products/[id]`
 - `/api/vendor/products/[id]/images`
+- `/api/vendor/products/channels`
 - `/api/vendor/products/upload`
 - `/api/vendor/square/connect`
 - `/api/vendor/square/disconnect`
