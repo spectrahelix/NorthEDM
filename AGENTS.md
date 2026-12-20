@@ -252,7 +252,12 @@ Built for the first real vendor and now the standard for anything new:
   link was on the home page before this). **`/android`** is the one page with
   the steps (join the group → become a tester → install, 14 days); the home
   banner and `AppTesterNudge` on the welcome screen link to it and show only
-  when there is a group or the link is live. `/api/app-testing` returns the
+  when there is a group or the link is live. Since 2026-12-20 the layout also
+  shows `<AppTesterNudge sitewide />` to signed-in members on every page, only
+  in a browser on an Android phone (not inside the app), until they tap ✕ on
+  that device. The site does not know who has Android (sign-ins go through
+  the server, so `auth.sessions` holds the server's user agent): the check is
+  the browser's. `/api/app-testing` returns the
   tester link only when live. Don't put the Play tester link anywhere else.
 - **Shop hours (2026-12-10, owner):** each shop has an open/closed switch
   (`vendors.accepting_orders`) and optional opening hours (`vendors.open_hours`:
