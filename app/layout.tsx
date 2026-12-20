@@ -13,6 +13,7 @@ import { createClient } from "@/utils/supabase/server";
 import { Bebas_Neue, DM_Sans, DM_Mono } from "next/font/google";
 
 import { UsernamePrompt } from "./components/UsernamePrompt";
+import { AppTesterNudge } from "./components/AppTesterNudge";
 import { suggestUsername } from "@/utils/username";
 import { viewerCurrency } from "@/utils/viewerCurrency";
 import { CurrencyProvider } from "./components/CurrencyContext";
@@ -194,6 +195,7 @@ export default async function RootLayout({
         <SectionStrip />
 
 
+        {user && <AppTesterNudge sitewide />}
         {children}
 
         <footer className="relative mt-24 border-t border-white/10">
