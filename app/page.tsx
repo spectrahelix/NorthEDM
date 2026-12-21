@@ -340,8 +340,9 @@ export default async function HomePage() {
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-neutral-300 sm:text-base">
             No street address needed. From a backwoods campground to a village with
-            no postal code, FestDash delivers food, crafts, and services — guided by
-            landmarks and a live GPS ping. If it&apos;s local, it&apos;s deliverable.
+            no postal code, FestDash delivers crafts, supplies and services and FestEats
+            delivers food and drinks, guided by landmarks and a live GPS ping. If it&apos;s
+            local, it&apos;s deliverable.
           </p>
           <div className="mt-5 flex flex-wrap gap-2 font-dm-mono text-[11px] uppercase tracking-widest">
             {["Food", "Crafts", "Services", "Anywhere"].map((c) => (
@@ -358,13 +359,13 @@ export default async function HomePage() {
               href="/festdash"
               className="flex items-center justify-center rounded-2xl bg-orange-500 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-orange-400 active:scale-[0.98]"
             >
-              Explore FestDash
+              FestDash: goods
             </Link>
             <Link
-              href="/festdash/order"
-              className="flex items-center justify-center rounded-2xl border border-white/15 px-6 py-3.5 text-sm font-medium text-white transition hover:bg-white/5 active:scale-[0.98]"
+              href="/festeats"
+              className="flex items-center justify-center rounded-2xl border border-orange-500/40 px-6 py-3.5 text-sm font-semibold text-orange-300 transition hover:bg-orange-500/10 active:scale-[0.98]"
             >
-              Order a Delivery
+              FestEats: food
             </Link>
           </div>
         </div>

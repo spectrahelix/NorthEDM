@@ -26,6 +26,7 @@ type Order = {
   currency?: string;
   payment_method?: string;
   runner_fee_cents?: number;
+  line?: string;
   created_at: string;
 };
 
@@ -499,7 +500,7 @@ function OrderCard({ order, onDetails, children }: { order: Order; onDetails: ()
         <div>
           <p className="font-semibold text-white">{order.customer_name ?? "New order"}</p>
           <p className="text-sm text-orange-400">{order.campground_zone}</p>
-          <p className="text-xs text-neutral-500">{order.event_name}</p>
+          <p className="text-xs text-neutral-500">{order.line === "festeats" ? "FestEats" : "FestDash"} · {order.event_name}</p>
         </div>
         <span className={`rounded-full px-2 py-0.5 font-dm-mono text-[10px] ${
           order.status === "in_transit" ? "bg-purple-500/20 text-purple-400" : "bg-blue-500/20 text-blue-400"

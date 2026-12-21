@@ -20,6 +20,7 @@ type Order = {
   currency?: string;
   payment_method?: string;
   fulfillment?: string;
+  line?: string;
   created_at: string;
 };
 const statusLabel = (o: Pick<Order, "status" | "fulfillment">) =>
@@ -499,6 +500,7 @@ function OrderCard({
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold text-white">{order.customer_name}</p>
+          <p className="font-dm-mono text-[10px] uppercase tracking-widest text-orange-400">{order.line === "festeats" ? "FestEats" : "FestDash"}</p>
           <p className="text-sm text-neutral-400">{order.campground_zone}</p>
           <p className="text-xs text-neutral-500">Window: {order.delivery_window}</p>
         </div>

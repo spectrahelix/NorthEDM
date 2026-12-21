@@ -14,8 +14,16 @@ export const APP_TOOLS: AppTool[] = [
     title: "FestDash",
     href: "/festdash",
     description:
-      "Order from the vendors at your festival. A runner brings it to your campsite, or you pick it up, and a 4-digit code confirms the handover.",
+      "Order crafts, clothing, gear and supplies from the vendors at your festival. A runner brings it to your campsite, or you pick it up, and a 4-digit code confirms the handover.",
     category: "Festival delivery",
+  },
+  {
+    id: "festeats",
+    title: "FestEats",
+    href: "/festeats",
+    description:
+      "Order food and drinks from the vendors at your festival. A runner brings it to your campsite, or you pick it up, and a 4-digit code confirms the handover.",
+    category: "Festival food",
   },
   {
     id: "rescue",

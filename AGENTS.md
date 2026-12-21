@@ -205,7 +205,8 @@ Built for the first real vendor and now the standard for anything new:
   ONE item list (`products`); the marketplace/store pages and the FestDash
   menu both read it, so there is nothing to copy between them. Two switches
   per row, `on_marketplace` and `on_festdash` (both default true), say where
-  it sells. The seller sets them on **`/vendor/sync`** ("🔄 Sync inventory" on
+  it sells; a third, `is_food`, puts a festival item on FestEats instead of
+  FestDash (see "FestDash and FestEats" below). The seller sets them on **`/vendor/sync`** ("🔄 Sync inventory" on
   My Shop, the inventory dashboard and the FestDash dashboard;
   `/api/vendor/products/channels`, Square-synced items included). Every
   marketplace-side reader filters `on_marketplace` (store page incl. its
@@ -1013,6 +1014,29 @@ Currently lights out (update this list when it changes):
 # Project features
 
 ## FestDash — festival delivery network
+**FestDash and FestEats: one engine, two lines (owner, 2026-12-20)** —
+`utils/festLines.ts`. The owner is taking them to market as two products,
+each meant to become its own app next to the NorthEDM app: **FestEats sells
+food and drink, FestDash sells goods.** An item is one or the other:
+`products.is_food` (default false = goods), ticked by the seller in the
+**Food** column on `/vendor/sync`. `on_festdash` still means "sells through
+festival delivery" for both lines. Everything behind the storefront is ONE
+implementation: orders (`festdash_orders`, with `line` = `festdash` |
+`festeats`), runners, codes, fees, passes, listings (one listing covers
+both), payouts, and the shared pages under `/festdash/*` (vendor dashboard,
+vendor signup, runner console, pass, track, my orders). The line-specific
+parts are two thin pages each over shared components: `/festdash` and
+`/festeats` render `FestLanding`, `/festdash/order` and `/festeats/order`
+render `OrderFlow` (both in `app/components/festdash/`). The menu and vendor
+routes take `?line=`; the order route takes `line` in the body, prices only
+that line's items and stores it. `vendorIdsOnLine()` is the one rule for
+which shops a line lists: FestEats = shops with a food item on sale;
+FestDash = shops with a goods item, plus shops with no festival items yet.
+A new reader of the festival menu or vendor list takes a line. Don't build a
+second order table, runner pool or checkout for FestEats. Marketplace deep
+links (`/festdash/order?vendor=<id>`) still open FestDash; a food-only shop
+isn't found there and the customer lands on the vendor list.
+
 **Two public pages (owner, 2026-12-08).** `/festdash` is the US festival page:
 card-rail vendors only, plus the "Get Set Up" walkthrough for customers,
 vendors and runners (its fee numbers are read from `coordinator_program_settings`,
