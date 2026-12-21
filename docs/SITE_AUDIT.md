@@ -2,20 +2,20 @@
 
 _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and on demand with `node scripts/site-audit.mjs`. The weekly run also opens a dated GitHub issue labeled `weekly-audit` so nothing has to be checked by hand._
 
-**Last run:** 2026-12-15 05:00 UTC
+**Last run:** 2026-12-21 17:52 UTC
 **Health:** 🟠 1 high vulnerability
 
 | Area | Result |
 | :-- | :-- |
-| Features (pages) | **108** routes (13 dynamic) |
+| Features (pages) | **110** routes (13 dynamic) |
 | API endpoints | **159** |
-| Users | **28** total · 2 new (7d) · 4 new (30d) |
-| Latest signup | 2026-12-14 (0d ago) |
+| Users | **29** total · 1 new (7d) · 5 new (30d) |
+| Latest signup | 2026-12-20 (0d ago) |
 | Open bug/feedback reports | 0 of 13 total |
-| Security (npm audit) | 0 critical · 1 high · 2 moderate · 0 low |
+| Security (npm audit) | 0 critical · 1 high · 3 moderate · 0 low |
 | Wiring | ✅ consistent |
 | TypeScript | ✅ clean |
-| Migrations | 118 (latest: `20261212172500_app_testers.sql`) |
+| Migrations | 119 (latest: `20261220190500_festeats_food_goods_split.sql`) |
 | Env vars referenced | 27 |
 | TODO/FIXME | 0 |
 
@@ -25,7 +25,7 @@ _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and o
 
 ---
 
-## Feature inventory (108 pages)
+## Feature inventory (110 pages)
 
 - `/[store]`
 - `/[store]/manage`
@@ -90,6 +90,8 @@ _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and o
 - `/festdash/track/[id]`
 - `/festdash/vendor-dashboard`
 - `/festdash/vendor-signup`
+- `/festeats`
+- `/festeats/order`
 - `/foraging`
 - `/forgot-password`
 - `/forum`
