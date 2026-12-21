@@ -13,6 +13,7 @@ import { loadLocalRules, transferFeeCents } from "@/utils/localRules";
 import { rate } from "@/utils/fx";
 import { hasStock } from "@/utils/stock";
 import { shopOpenState } from "@/utils/shopHours";
+import { lineInfo } from "@/utils/festLines";
 // Stripe's minimum chargeable amount (USD). Below this we can't run a card.
 const STRIPE_MIN_CENTS = 50;
 
@@ -30,6 +31,8 @@ export async function POST(req: Request) {
     licensePlate, carPhotoUrl, customerLat, customerLng,
     promoCode, paymentMethod, runnerFeeCents, fulfillment,
   } = body;
+  // FestEats (food) or FestDash (goods). An order holds one line's items only.
+  const line = lineInfo(body.line);
 
   // Pickup (2026-11-03): the customer collects at the shop. No campsite, no
   // runner, no runner fee; the 4-digit code is given at the counter.
@@ -143,7 +146,8 @@ export async function POST(req: Request) {
     .eq("vendor_id", vid)
     .eq("is_public", true)
     .eq("status", "published")
-    .eq("on_festdash", true);
+    .eq("on_festdash", true)
+    .eq("is_food", line.food);
   const byId = new Map((menu ?? []).map((m) => [Number(m.id), m]));
   const byName = new Map((menu ?? []).map((m) => [String(m.name ?? "").trim().toLowerCase(), m]));
   const lines: { product_id: number; name: string; qty: number; price: number }[] = [];
@@ -258,6 +262,7 @@ export async function POST(req: Request) {
       customer_lng: typeof customerLng === "number" ? customerLng : null,
       delivery_window: pickup ? (deliveryWindow || "ASAP") : deliveryWindow,
       fulfillment: pickup ? "pickup" : "delivery",
+      line: line.key,
       items: lines,
       total_cents: netCents,
       runner_fee_cents: runnerFee,
@@ -319,7 +324,7 @@ export async function POST(req: Request) {
     const site = safeOrigin(null, req.url);
     try {
       const pr = await createPaymentRequest({
-        amountGmd: chargeGmd, description: `FestDash order ${String(data.id).slice(0, 8)}`, clientReference: String(data.id).replace(/-/g, ""),
+        amountGmd: chargeGmd, description: `${line.name} order ${String(data.id).slice(0, 8)}`, clientReference: String(data.id).replace(/-/g, ""),
         successRedirectUrl: `${site}/festdash/track/${data.id}?paid=1`, failureRedirectUrl: `${site}/festdash/order?canceled=${data.id}`,
         metadata: { kind: "festdash", orderId: String(data.id) },
       });
@@ -413,7 +418,7 @@ export async function POST(req: Request) {
   try {
     const stripe = getStripe();
     const payLines = [
-        { cents: dueCents - runnerFee - serviceFee - remitFee, name: `FestDash order — ${pickup ? "pickup" : eventName}`, description: itemSummary || undefined },
+        { cents: dueCents - runnerFee - serviceFee - remitFee, name: `${line.name} order — ${pickup ? "pickup" : eventName}`, description: itemSummary || undefined },
         { cents: runnerFee, name: "Runner fee", description: "Goes to your runner in full" },
         { cents: serviceFee, name: "Service fee", description: "Waived with a FestDash pass" },
         localCrypto
@@ -437,7 +442,7 @@ export async function POST(req: Request) {
       payment_intent_data: paymentIntentData,
       customer_email: user.email ?? undefined,
       success_url: `${origin}/festdash/track/${data.id}?paid=1`,
-      cancel_url: `${origin}/festdash/order?canceled=${data.id}`,
+      cancel_url: `${origin}${line.path}/order?canceled=${data.id}`,
       metadata: { festdash_order_id: data.id },
       client_reference_id: data.id,
     });

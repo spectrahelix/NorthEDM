@@ -76,9 +76,12 @@ export default async function FestPage({ params }: { params: Promise<{ id: strin
           </div>
         </div>
         <div className="rounded-3xl border border-orange-500/25 bg-orange-950/20 p-6">
-          <h2 className="font-bebas text-2xl tracking-wide text-white">FestDash</h2>
-          <p className="mt-2 text-sm leading-6 text-neutral-300">Order food and supplies from vendors and have a runner bring them to your camp.</p>
-          <Link href="/festdash/order" className="mt-4 inline-block rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-400">Order on FestDash</Link>
+          <h2 className="font-bebas text-2xl tracking-wide text-white">FestEats · FestDash</h2>
+          <p className="mt-2 text-sm leading-6 text-neutral-300">Order food on FestEats and goods on FestDash, and have a runner bring them to your camp.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/festeats/order" className="inline-block rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-400">Order food</Link>
+            <Link href="/festdash/order" className="inline-block rounded-xl border border-orange-500/40 px-4 py-2 text-sm font-semibold text-orange-300 hover:bg-orange-500/10">Order goods</Link>
+          </div>
         </div>
       </div>
 

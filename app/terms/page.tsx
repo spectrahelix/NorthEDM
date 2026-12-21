@@ -7,7 +7,7 @@ export const metadata = {
     "Terms for NorthEDM LLC's website, Android app, community, marketplace, FestDash and FestEats, Rescue, and paid plans.",
 };
 
-const EFFECTIVE_DATE = "December 10, 2026";
+const EFFECTIVE_DATE = "December 20, 2026";
 
 // Customer-facing terms from the saved LLC draft. Internal publication
 // notes and research references are not part of the agreement.
@@ -66,9 +66,9 @@ const SECTIONS = [
     "id": "festdash",
     "title": "7. FestDash and FestEats pickup and delivery",
     "paragraphs": [
-      "FestDash, also offered under the name FestEats, is NorthEDM's festival pickup and delivery service. It supports participating shops and locations where pickup or delivery is available. Provide accurate contact information, landmarks, access instructions, and any location information you choose to share. Availability, estimated arrival times, coverage, and walking routes can change because of weather, access restrictions, safety, stock, or runner availability.",
-      "Before you pay, a FestDash order shows the items, a service fee, and, for delivery, a runner fee that you choose at or above the minimum shown; a pickup order has no runner fee. Shops, runners, and promoters who take part are independent of NorthEDM unless the listing or receipt says NorthEDM is the seller.",
-      "Be available for the agreed handover and follow reasonable venue and safety instructions. Only provide a delivery or collection confirmation code when you receive the order. Confirmation may trigger payment capture or settlement, but does not waive a valid complaint, statutory refund, or payment dispute. Report a missing or incorrectly marked delivery promptly with the order reference. Do not use a FestDash order, message, or runner for an emergency: call 911 or the local emergency number, and see the Rescue section below."
+      "FestDash and FestEats are NorthEDM's festival pickup and delivery services: FestEats for food and drink, FestDash for other goods. Both run on the same ordering system and support participating shops and locations where pickup or delivery is available. Provide accurate contact information, landmarks, access instructions, and any location information you choose to share. Availability, estimated arrival times, coverage, and walking routes can change because of weather, access restrictions, safety, stock, or runner availability.",
+      "Before you pay, a FestDash or FestEats order shows the items, a service fee, and, for delivery, a runner fee that you choose at or above the minimum shown; a pickup order has no runner fee. Shops, runners, and promoters who take part are independent of NorthEDM unless the listing or receipt says NorthEDM is the seller.",
+      "Be available for the agreed handover and follow reasonable venue and safety instructions. Only provide a delivery or collection confirmation code when you receive the order. Confirmation may trigger payment capture or settlement, but does not waive a valid complaint, statutory refund, or payment dispute. Report a missing or incorrectly marked delivery promptly with the order reference. Do not use a FestDash or FestEats order, message, or runner for an emergency: call 911 or the local emergency number, and see the Rescue section below."
     ]
   },
   {

@@ -85,7 +85,8 @@ export function FestCheckIn() {
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Link href={`/fest/${current.id}`} className="rounded-2xl bg-[#7DD3FC] px-5 py-3 text-sm font-semibold text-black transition hover:opacity-90">Festival page</Link>
-              <Link href="/festdash/order" className="rounded-2xl border border-orange-500/40 px-5 py-3 text-sm font-semibold text-orange-300 transition hover:bg-orange-500/10">Order on FestDash</Link>
+              <Link href="/festeats/order" className="rounded-2xl border border-orange-500/40 px-5 py-3 text-sm font-semibold text-orange-300 transition hover:bg-orange-500/10">Food: FestEats</Link>
+              <Link href="/festdash/order" className="rounded-2xl border border-orange-500/40 px-5 py-3 text-sm font-semibold text-orange-300 transition hover:bg-orange-500/10">Goods: FestDash</Link>
               <Link href="/rescue" className="rounded-2xl border border-red-500/40 px-5 py-3 text-sm font-semibold text-red-200 transition hover:bg-red-500/10">🆘 Rescue</Link>
               <button type="button" onClick={() => act(null)} disabled={busy} className="rounded-2xl border border-white/15 px-5 py-3 text-sm text-neutral-300 transition hover:bg-white/5 disabled:opacity-50">Check out</button>
             </div>

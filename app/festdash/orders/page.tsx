@@ -14,6 +14,7 @@ type Order = {
   total_cents: number;
   status: "awaiting_confirmation" | "pending" | "accepted" | "in_transit" | "delivered" | "declined";
   currency?: string;
+  line?: string;
   created_at: string;
 };
 
@@ -123,6 +124,7 @@ function OrderRow({ order }: { order: Order }) {
       <div className="mb-2 flex items-start justify-between gap-3">
         <div>
           <p className="font-semibold text-white">{order.event_name}</p>
+          <p className="font-dm-mono text-[10px] uppercase tracking-widest text-orange-400">{order.line === "festeats" ? "FestEats" : "FestDash"}</p>
           <p className="text-sm text-neutral-500">{order.campground_zone} · {order.delivery_window}</p>
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">

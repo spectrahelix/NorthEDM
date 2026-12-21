@@ -20,6 +20,7 @@ type Order = {
   campsite_photo_url: string | null;
   delivery_window: string;
   fulfillment?: string;
+  line?: string;
   items: { name: string; qty: number; price: number }[];
   total_cents: number;
   status: "awaiting_payment" | "awaiting_confirmation" | "pending" | "accepted" | "in_transit" | "delivered" | "declined";
@@ -250,8 +251,8 @@ export default function TrackPage({ params }: { params: Promise<{ id: string }> 
   return (
     <main className="min-h-screen px-6 py-16">
       <div className="mx-auto max-w-md">
-        <Link href="/festdash" className="mb-6 block font-dm-mono text-xs text-neutral-500 hover:text-white">
-          ← FestDash
+        <Link href={order.line === "festeats" ? "/festeats" : "/festdash"} className="mb-6 block font-dm-mono text-xs text-neutral-500 hover:text-white">
+          ← {order.line === "festeats" ? "FestEats" : "FestDash"}
         </Link>
 
         <h1 className="mb-1 font-bebas text-4xl tracking-wide text-white">
