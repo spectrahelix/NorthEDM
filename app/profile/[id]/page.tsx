@@ -13,7 +13,9 @@ import { ArtisanProfessionalDetails } from "@/app/components/ArtisanProfessional
 import { ProfileCTAs } from "@/app/components/ProfileCTAs";
 import { VouchersCard } from "@/app/components/VouchersCard";
 import { RankEditor } from "@/app/components/RankEditor";
-import { canEditRanks } from "@/utils/ranks";
+import { canEditRanks, isAdminRank } from "@/utils/ranks";
+import { adminGuard } from "@/utils/admin";
+import { CopyEmail } from "@/app/components/CopyEmail";
 import { profileTags, currentShow } from "@/utils/supabase/user-profiles";
 import type { ArtisanWork, Social, VendorShow } from "@/utils/supabase/user-profiles";
 
@@ -112,6 +114,15 @@ export default async function ProfilePage({
   ]);
   const rankEditable = !!viewer && canEditRanks(viewer, profile);
 
+  // Admins see the member's sign-in email here, with a Copy button — the same
+  // people who already see it on /admin/users. adminGuard is the one rule; the
+  // email is read with the service role and never sent to anyone else.
+  let memberEmail: string | null = null;
+  if (isAdminRank(viewer?.role)) {
+    const g = await adminGuard();
+    if (g.ok) memberEmail = (await g.admin.auth.admin.getUserById(id)).data?.user?.email ?? null;
+  }
+
   // Upcoming shows (vendors). Hidden from others if the vendor toggled hide.
   let shows: VendorShow[] = [];
   if (profile.is_vendor && (isOwn || !profile.hide_shows)) {
@@ -199,6 +210,13 @@ export default async function ProfilePage({
             }
           />
         </div>
+
+        {memberEmail && (
+          <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <p className="font-dm-mono text-[10px] uppercase tracking-widest text-neutral-500">Email · only admins see this</p>
+            <CopyEmail email={memberEmail} className="mt-1 text-sm text-neutral-100" />
+          </div>
+        )}
 
         <RankEditor userId={id} role={profile.role} extraRanks={profile.extra_ranks ?? []} isMerchant={!!profile.is_marketplace} isPromoter={!!profile.is_promoter} isModerator={!!profile.is_site_moderator}
           canEdit={rankEditable} canSetModerator={viewer?.role === "archon" && !isOwn} />

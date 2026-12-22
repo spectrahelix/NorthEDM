@@ -5,6 +5,7 @@ import { createClient } from "@/utils/supabase/client";
 import { RankBadge } from "@/app/components/RankBadge";
 import Link from "next/link";
 import { UsernameNudge } from "./UsernameNudge";
+import { CopyEmail } from "@/app/components/CopyEmail";
 import { MEMBER_TAGS, TAG_CONFIG, type MemberTag } from "@/app/components/roleColors";
 import { SITE_RANKS, RANK_INFO, isSiteRank, type SiteRank } from "@/utils/ranks";
 
@@ -392,8 +393,9 @@ export default function AdminUsersPage() {
                       <RankBadge role={u.role} name={u.display_name || u.email} tags={[]} />
                     </Link>
                     <p className="mt-0.5 break-all font-dm-mono text-[11px] text-neutral-500">
-                      {u.username ? `@${u.username} · ` : ""}{u.email} · joined {memberSince(u.created_at)}
+                      {u.username ? `@${u.username} · ` : ""}joined {memberSince(u.created_at)}
                     </p>
+                    {u.email && <CopyEmail email={u.email} className="mt-1 font-dm-mono text-[11px] text-neutral-300" />}
                     <EmailVerified user={u} />
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
