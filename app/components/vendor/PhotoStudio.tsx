@@ -92,7 +92,7 @@ export function PhotoStudio({ file, onDone, onBack, remaining = 0 }: {
         if (!taps.some((t) => t.add)) { setAlpha(null); setStatus(""); return; }
         const { mask } = await maskFor(p, taps);
         if (!live) return;
-        setAlpha(cleanMask(mask, w.W, w.H, taps.filter((t) => t.add), w.rgba));
+        setAlpha(cleanMask(mask, w.W, w.H, taps.filter((t) => t.add), w.rgba, taps.filter((t) => !t.add)));
         setStatus("");
       } catch (e) {
         console.error("PhotoStudio select", e);
@@ -179,8 +179,8 @@ export function PhotoStudio({ file, onDone, onBack, remaining = 0 }: {
           <>
             <p className="mt-1 text-sm text-neutral-400">
               {adding
-                ? "Tap your item. Part of it missing? Tap the missing parts too — top, middle and bottom works best."
-                : "Tap anything that isn't the item — a finger, the table — to take it out."}
+                ? "Tap your item. If part of it is still dark, tap that part too."
+                : "Tap what isn't the item to take it out: a finger, the table, a gap such as inside a handle."}
             </p>
             <div className="relative mx-auto mt-3 overflow-hidden rounded-xl bg-neutral-900" style={box}>
               <canvas ref={selectRef} onClick={tap} className="h-full w-full cursor-crosshair touch-manipulation" />

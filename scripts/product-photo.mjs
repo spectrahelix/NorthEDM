@@ -69,7 +69,7 @@ async function make(path) {
   for (let i = 0; i < W * H; i++) { rgb[i * 3] = rgba[i * 4]; rgb[i * 3 + 1] = rgba[i * 4 + 1]; rgb[i * 3 + 2] = rgba[i * 4 + 2]; }
   const prepared = await prepare(sam, new tf.RawImage(rgb, W, H, 3));
   const { mask, score } = await maskFor(prepared, taps);
-  const alpha = cleanMask(mask, W, H, taps.filter((t) => t.add), rgba);
+  const alpha = cleanMask(mask, W, H, taps.filter((t) => t.add), rgba, taps.filter((t) => !t.add));
 
   // Selection check: outside dimmed and tinted, taps marked.
   const sel = new Uint8ClampedArray(W * H * 4);
