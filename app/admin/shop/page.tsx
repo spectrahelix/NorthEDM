@@ -198,7 +198,7 @@ export default function AdminShopPage() {
                 </label>
               </div>
             </div>
-            <div className="sm:col-span-2" data-tour="specs"><SpecsEditor value={form.specs} onChange={(specs) => setForm({ ...form, specs })} /></div>
+            <div className="sm:col-span-2" data-tour="specs"><SpecsEditor value={form.specs} onChange={(specs) => setForm({ ...form, specs })} weightPresets /></div>
           </div>
           <div className="mt-5 flex gap-3">
             <button data-tour="save" onClick={save} disabled={saving} className="rounded-xl bg-[#39FF14] px-6 py-2.5 text-sm font-semibold text-black transition hover:opacity-90 disabled:opacity-50">

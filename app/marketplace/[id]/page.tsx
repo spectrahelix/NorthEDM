@@ -222,8 +222,8 @@ export default async function VendorDetailPage({
           </div>
           {canEdit && products.length === 0 && (
             <div className="mb-6 rounded-2xl border border-white/15 bg-black/30 p-6">
-              <p className="font-semibold text-white">Your market is empty.</p>
-              <p className="mt-1 text-sm text-neutral-400">Only you see this note. Add your first item in your inventory dashboard; a short guide there points at each field. Shoppers see &ldquo;no products yet&rdquo; until something is published.</p>
+              <p className="font-semibold text-white">Your shop has no items yet.</p>
+              <p className="mt-1 text-sm text-neutral-400">Only you see this note.</p>
               <Link href="/vendor/dashboard" className="mt-4 inline-block rounded-xl px-5 py-2.5 text-sm font-semibold text-black transition hover:opacity-90" style={{ background: accent }}>Add your first item →</Link>
             </div>
           )}

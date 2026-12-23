@@ -71,7 +71,7 @@ export function GalleryManager({ productId, ensureProductId, onChanged }: {
     try {
       const url = await uploadProductPhoto(new File([blob], "photo.jpg", { type: "image/jpeg" }));
       const id = (await idRef.current) ?? productId;
-      if (!id) throw new Error("Save the item first, then add photos.");
+      if (!id) throw new Error("That photo didn't attach. Press + Add photos and try again.");
       apply(await addProductImage(id, url));
     } catch (x) {
       setErr(x instanceof Error ? x.message : "Upload failed.");
@@ -124,7 +124,7 @@ export function GalleryManager({ productId, ensureProductId, onChanged }: {
       <input ref={fileRef} type="file" accept={ACCEPT_WEB_IMAGES} multiple className="hidden" onChange={picked} />
 
       {images.length === 0 ? (
-        <p className="mt-2 text-xs text-neutral-500">No photos yet. Add as many as you like — the first is the main photo customers see in lists.</p>
+        <p className="mt-2 text-xs text-neutral-500">No photos yet. The first one you add is the main photo. Tap ✨ Studio when framing it to remove the background.</p>
       ) : (
         <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
           {images.map((img, i) => (
