@@ -269,6 +269,9 @@ export default function VendorDashboard() {
                 View my market →
               </Link>
             )}
+            <Link href="/vendor/sync" className="rounded-xl bg-[#00D4FF] px-4 py-2 text-sm font-semibold text-black transition hover:opacity-90">
+              🔄 Sync inventory
+            </Link>
             <button type="button" onClick={() => setTourOpen(true)} className="text-xs text-[#00D4FF] underline-offset-2 hover:underline">Show me how to add an item</button>
           </div>
         </div>

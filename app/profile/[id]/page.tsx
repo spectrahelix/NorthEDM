@@ -6,11 +6,16 @@ import { getUserProfile } from "@/utils/supabase/user-profiles";
 import { RankBadge } from "@/app/components/RankBadge";
 import { getRoleColor } from "@/app/components/roleColors";
 import { ProfileHeader } from "@/app/components/ProfileHeader";
+import { MessageBlockButton } from "@/app/components/MessageBlockButton";
+import { ReportButton } from "@/app/components/ReportModal";
 import { ArtisanWorks } from "@/app/components/ArtisanWorks";
+import { ArtisanProfessionalDetails } from "@/app/components/ArtisanProfessionalDetails";
 import { ProfileCTAs } from "@/app/components/ProfileCTAs";
 import { VouchersCard } from "@/app/components/VouchersCard";
 import { RankEditor } from "@/app/components/RankEditor";
-import { canEditRanks } from "@/utils/ranks";
+import { canEditRanks, isAdminRank } from "@/utils/ranks";
+import { adminGuard } from "@/utils/admin";
+import { CopyEmail } from "@/app/components/CopyEmail";
 import { profileTags, currentShow } from "@/utils/supabase/user-profiles";
 import type { ArtisanWork, Social, VendorShow } from "@/utils/supabase/user-profiles";
 
@@ -49,7 +54,7 @@ export default async function ProfilePage({
     data: { user: currentUser },
   } = await supabase.auth.getUser();
 
-  const profile = await getUserProfile(supabase, id);
+  const profile = await getUserProfile(supabase, id, { publicOnly: !currentUser });
   if (!profile) notFound();
 
   const [
@@ -99,10 +104,24 @@ export default async function ProfilePage({
 
   const isOwn = currentUser?.id === id;
   // Who may change this member's extra ranks (archon / warden / moderator).
-  const { data: viewer } = currentUser
-    ? await supabase.from("user_profiles").select("id, role, extra_ranks, is_site_moderator").eq("id", currentUser.id).maybeSingle()
-    : { data: null };
+  const [{ data: viewer }, { data: messageBlock }] = await Promise.all([
+    currentUser
+      ? supabase.from("user_profiles").select("id, role, extra_ranks, is_site_moderator").eq("id", currentUser.id).maybeSingle()
+      : { data: null },
+    currentUser && !isOwn
+      ? supabase.from("message_blocks").select("blocked_id").eq("blocker_id", currentUser.id).eq("blocked_id", id).maybeSingle()
+      : { data: null },
+  ]);
   const rankEditable = !!viewer && canEditRanks(viewer, profile);
+
+  // Admins see the member's sign-in email here, with a Copy button — the same
+  // people who already see it on /admin/users. adminGuard is the one rule; the
+  // email is read with the service role and never sent to anyone else.
+  let memberEmail: string | null = null;
+  if (isAdminRank(viewer?.role)) {
+    const g = await adminGuard();
+    if (g.ok) memberEmail = (await g.admin.auth.admin.getUserById(id)).data?.user?.email ?? null;
+  }
 
   // Upcoming shows (vendors). Hidden from others if the vendor toggled hide.
   let shows: VendorShow[] = [];
@@ -180,11 +199,24 @@ export default async function ProfilePage({
               isOwn ? (
                 <Link href="/profile/edit" className="rounded-xl border border-white/10 px-4 py-2 text-sm text-neutral-300 transition hover:bg-white/5 hover:text-white">Edit profile</Link>
               ) : (
-                <Link href={currentUser ? `/messages?to=${id}` : "/signup"} className="rounded-xl bg-[#3AFFD4]/10 px-4 py-2 text-sm text-[#3AFFD4] transition hover:bg-[#3AFFD4]/20">Send message</Link>
+                <>
+                  {!messageBlock && (
+                    <Link href={currentUser ? `/messages?to=${id}` : "/signup"} className="rounded-xl bg-[#3AFFD4]/10 px-4 py-2 text-sm text-[#3AFFD4] transition hover:bg-[#3AFFD4]/20">Send message</Link>
+                  )}
+                  {currentUser && <MessageBlockButton viewerId={currentUser.id} memberId={id} memberName={profile.display_name} blocked={!!messageBlock} />}
+                  {currentUser && <ReportButton reporterId={currentUser.id} reportedUserId={id} label="Report member" />}
+                </>
               )
             }
           />
         </div>
+
+        {memberEmail && (
+          <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <p className="font-dm-mono text-[10px] uppercase tracking-widest text-neutral-500">Email · only admins see this</p>
+            <CopyEmail email={memberEmail} className="mt-1 text-sm text-neutral-100" />
+          </div>
+        )}
 
         <RankEditor userId={id} role={profile.role} extraRanks={profile.extra_ranks ?? []} isMerchant={!!profile.is_marketplace} isPromoter={!!profile.is_promoter} isModerator={!!profile.is_site_moderator}
           canEdit={rankEditable} canSetModerator={viewer?.role === "archon" && !isOwn} />
@@ -201,6 +233,7 @@ export default async function ProfilePage({
               )}
             </p>
           )}
+          {isArtisan && <ArtisanProfessionalDetails profile={profile} className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2" />}
           {/* City and pronouns live in the header now; only the website link stays here. */}
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
             {profile.website && (

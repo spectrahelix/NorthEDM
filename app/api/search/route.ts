@@ -35,6 +35,7 @@ export async function GET(req: NextRequest) {
     supabase
       .from("products")
       .select("id, name, category")
+      .eq("on_marketplace", true)
       .ilike("name", like)
       .limit(5),
     user

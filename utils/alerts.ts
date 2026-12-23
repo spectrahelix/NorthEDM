@@ -231,6 +231,41 @@ export async function notifyWalletIssue(opts: { title: string; message: string }
   ]);
 }
 
+/** A festival organiser submitted their festival: owner + every admin, all channels. */
+export async function notifyFestivalSubmission(opts: { who: string; email?: string | null; festival: string; where: string; when: string; organization: string }) {
+  const path = "/fest/approvals";
+  const url = SITE_URL ? `${SITE_URL}${path}` : path;
+  const who = opts.email ? `${opts.who} (${opts.email})` : opts.who;
+  const message = `Festival submitted: ${opts.festival} — ${opts.where}, ${opts.when}. From ${who}, ${opts.organization}. It isn't public until you approve it.`;
+  await Promise.allSettled([
+    notifyAdminsInApp("festival_submission", message, path),
+    emailOwner(`🎪 Festival submitted — ${opts.festival}`, `${message}\n\nApprove or decline: ${url}`),
+    pushOwner("Festival submitted", `${opts.festival} — ${opts.where}`.slice(0, 180), url),
+  ]);
+}
+
+/** Someone applied for the First Responder tag (owner copy; approvers get the bell from /api/rescue/apply). */
+export async function notifyResponderApplication(opts: { who: string; email?: string | null; role: string; organization: string; festival: string }) {
+  const path = "/rescue/approvals";
+  const url = SITE_URL ? `${SITE_URL}${path}` : path;
+  const who = opts.email ? `${opts.who} (${opts.email})` : opts.who;
+  const message = `${who} applied to be a First Responder: ${opts.role}, ${opts.organization}, for ${opts.festival}. They can't see any Rescue request until approved.`;
+  await Promise.allSettled([
+    emailOwner(`✚ First Responder application — ${opts.who}`, `${message}\n\nApprove or decline: ${url}`),
+    pushOwner("First Responder application", `${opts.who} — ${opts.role}, ${opts.festival}`.slice(0, 180), url),
+  ]);
+}
+
+/** A Rescue request was sent (owner copy; responders are told in-app by /api/rescue). */
+export async function notifyRescueRequest(opts: { title: string; message: string }) {
+  const path = "/rescue/dispatch";
+  const url = SITE_URL ? `${SITE_URL}${path}` : path;
+  await Promise.allSettled([
+    emailOwner(`🆘 ${opts.title}`, `${opts.message}\n\nDispatch console: ${url}`),
+    pushOwner(opts.title, opts.message.slice(0, 180), url),
+  ]);
+}
+
 /** A shopper asked the NorthEDM brand shop for an item / quantity not on sale — email + phone push + in-app. */
 export async function notifyProductRequest(opts: { item: string; quantity: number; note?: string | null; who: string; path: string }) {
   const message = `${opts.who} asked for ${opts.quantity} × ${opts.item}${opts.note ? ` — "${opts.note}"` : ""}.`;
@@ -239,5 +274,22 @@ export async function notifyProductRequest(opts: { item: string; quantity: numbe
     notifyAdminsInApp("product_request", message, opts.path),
     emailOwner(`🛒 Item request — ${opts.quantity} × ${opts.item}`, `${message}\n\nSee all requests: ${url}`),
     pushOwner("New item request", message, url),
+  ]);
+}
+
+/** A member deleted their account, or asked to and needs the owner to finish it. */
+export async function notifyAccountDeletion(opts: { who: string; email?: string | null; outcome: "deleted" | "requested"; reasons?: string[] }) {
+  const who = opts.email ? `${opts.who} (${opts.email})` : opts.who;
+  if (opts.outcome === "deleted") {
+    await emailOwner(`Account deleted — ${opts.who}`, `${who} deleted their account from /account/delete. Their profile, posts and messages are gone; order records are kept without the account.`);
+    return;
+  }
+  const path = "/admin/users";
+  const url = SITE_URL ? `${SITE_URL}${path}` : path;
+  const message = `${who} asked to delete their account. It wasn't deleted automatically because: ${(opts.reasons ?? []).join("; ") || "the deletion did not complete"}. Settle what is open, then delete the account in Admin → Users and email them.`;
+  await Promise.allSettled([
+    notifyAdminsInApp("account_deletion", `${opts.who} asked to delete their account`, path),
+    emailOwner(`🗑 Account deletion request — ${opts.who}`, `${message}\n\n${url}`),
+    pushOwner("Account deletion request", opts.who.slice(0, 180), url),
   ]);
 }

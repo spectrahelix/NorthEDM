@@ -4,6 +4,9 @@ import { SocialAuth } from "@/app/components/SocialAuth";
 import type { Metadata } from "next";
 import { publicVendorIds } from "@/utils/vendorVisibility";
 import { NAV_LINKS } from "@/app/components/navLinks";
+import { FestCheckIn } from "@/app/components/FestCheckIn";
+import { serviceClient } from "@/utils/coordinator";
+import { loadAppTesting } from "@/utils/appTesting";
 
 export const metadata: Metadata = {
   title: "NorthEDM — Unite the Northeast",
@@ -52,6 +55,9 @@ const FEATURES = [
 
 export default async function HomePage() {
   const supabase = await createClient();
+  // Android tester call-out: shown only when there is a group to join or the
+  // Play tester link works (utils/appTesting.ts).
+  const testing = await (async () => loadAppTesting(serviceClient()))().catch(() => ({ show: false }));
   // Hand-written vendor cards below are typed in, not read from the database,
   // so suspension can't hide them on its own — each is gated here.
   const publicVendors = await publicVendorIds([5, 6, 8]);
@@ -91,10 +97,8 @@ export default async function HomePage() {
     <main className="min-h-screen text-neutral-100">
 
       {/* ── Beta tester call-out ─────────────────────────────── */}
-      <a
-        href="https://play.google.com/apps/testing/com.northedm.app"
-        target="_blank"
-        rel="noopener noreferrer"
+      {testing.show && <Link
+        href="/android"
         className="group block border-b border-white/10"
         style={{
           background:
@@ -113,7 +117,7 @@ export default async function HomePage() {
             Become a Tester →
           </span>
         </div>
-      </a>
+      </Link>}
 
       {/* ── Hero ──────────────────────────────────────────────── */}
       <section className="relative overflow-hidden">
@@ -158,6 +162,7 @@ export default async function HomePage() {
               <Link
                 key={l.href}
                 href={l.href}
+                aria-current={l.href === "/" ? "page" : undefined}
                 className={`rounded-full px-4 py-2 font-dm-mono text-xs uppercase tracking-widest transition hover:brightness-125 active:scale-[0.97] ${l.bold ? "font-semibold" : ""}`}
                 style={{ color: l.color, background: l.bg, border: `1px solid ${l.border}` }}
               >
@@ -167,6 +172,39 @@ export default async function HomePage() {
           </nav>
         </div>
       </section>
+
+      {/* ── Rescue: what it is and how to use it (owner, 2026-12-08) ── */}
+      <section className="mx-auto max-w-6xl px-6 pb-6">
+        <div className="relative overflow-hidden rounded-[2rem] border border-red-500/30 bg-red-500/[0.06] p-6 sm:p-8">
+          <p className="font-dm-mono text-xs uppercase tracking-[0.3em] text-red-300">Rescue · Free</p>
+          <h2 className="mt-2 font-bebas text-3xl tracking-wide sm:text-4xl">Need help at a festival? One tap sends your location.</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-300 sm:text-base">
+            Rescue sends your GPS position to the event&apos;s own medical and security team, and shows you when someone is on the way.
+            It costs nothing. In a life-threatening emergency, always call 911 first.
+          </p>
+          <ol className="mt-5 grid gap-3 sm:grid-cols-3">
+            {[
+              { t: "Before you go", d: "Create a free account and save Rescue to your phone's home screen." },
+              { t: "When you arrive", d: "Check in to the festival, so your request reaches its response team." },
+              { t: "If you need help", d: "Open Rescue, choose what's wrong and press the button. Keep it open until help arrives." },
+            ].map((s, i) => (
+              <li key={s.t} className="rounded-2xl border border-white/10 bg-neutral-950/50 p-4">
+                <span className="font-dm-mono text-xs text-red-300">0{i + 1}</span>
+                <p className="mt-1 font-semibold text-white">{s.t}</p>
+                <p className="mt-1 text-sm leading-relaxed text-neutral-400">{s.d}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link href="/rescue" className="flex items-center justify-center rounded-2xl bg-red-600 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-red-500 active:scale-[0.98]">🆘 Open Rescue</Link>
+            <Link href="/rescue#install" className="flex items-center justify-center rounded-2xl border border-white/15 px-6 py-3.5 text-sm font-medium text-white transition hover:bg-white/5 active:scale-[0.98]">Save it to your phone</Link>
+            <Link href="/rescue/respond" className="flex items-center justify-center rounded-2xl border border-white/15 px-6 py-3.5 text-sm font-medium text-neutral-300 transition hover:bg-white/5 active:scale-[0.98]">Festival staff: become a first responder</Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Check in to the event you're at ───────────────────── */}
+      <FestCheckIn />
 
       {/* ── Guest sign-in panel (hidden for logged-in users) ─── */}
       {!user && (
@@ -302,8 +340,9 @@ export default async function HomePage() {
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-neutral-300 sm:text-base">
             No street address needed. From a backwoods campground to a village with
-            no postal code, FestDash delivers food, crafts, and services — guided by
-            landmarks and a live GPS ping. If it&apos;s local, it&apos;s deliverable.
+            no postal code, FestDash delivers crafts, supplies and services and FestEats
+            delivers food and drinks, guided by landmarks and a live GPS ping. If it&apos;s
+            local, it&apos;s deliverable.
           </p>
           <div className="mt-5 flex flex-wrap gap-2 font-dm-mono text-[11px] uppercase tracking-widest">
             {["Food", "Crafts", "Services", "Anywhere"].map((c) => (
@@ -320,13 +359,13 @@ export default async function HomePage() {
               href="/festdash"
               className="flex items-center justify-center rounded-2xl bg-orange-500 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-orange-400 active:scale-[0.98]"
             >
-              Explore FestDash
+              FestDash: goods
             </Link>
             <Link
-              href="/festdash/order"
-              className="flex items-center justify-center rounded-2xl border border-white/15 px-6 py-3.5 text-sm font-medium text-white transition hover:bg-white/5 active:scale-[0.98]"
+              href="/festeats"
+              className="flex items-center justify-center rounded-2xl border border-orange-500/40 px-6 py-3.5 text-sm font-semibold text-orange-300 transition hover:bg-orange-500/10 active:scale-[0.98]"
             >
-              Order a Delivery
+              FestEats: food
             </Link>
           </div>
         </div>

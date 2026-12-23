@@ -16,11 +16,23 @@ import { WHOLE_UNIT } from "@/utils/currencies";
  * /admin/festdash/coordinators: `local_wallets_enabled` (off) and
  * `remit_fee_bps`. Client-safe apart from loadLocalRules (pass a client).
  */
-export type LocalRules = { walletsEnabled: boolean; remitFeeBps: number };
+/**
+ * Dollar stablecoins (owner, 2026-12-11): `crypto_enabled` adds "pay with
+ * crypto" for these shops — the customer pays from their own wallet on
+ * Stripe's page and Stripe settles US dollars to NorthEDM, so NorthEDM never
+ * receives or forwards coins. `crypto_fee_bps` is the processing fee added to
+ * the customer's total in place of the transfer fee. The customer's wallet
+ * pays the network fee. Stablecoin payments can't be held: the order is
+ * charged when placed and refunded to the same wallet if the shop declines.
+ */
+export type LocalRules = { walletsEnabled: boolean; remitFeeBps: number; cryptoEnabled: boolean; cryptoFeeBps: number };
 
 export async function loadLocalRules(admin: SupabaseClient): Promise<LocalRules> {
-  const { data } = await admin.from("coordinator_program_settings").select("local_wallets_enabled, remit_fee_bps").eq("id", 1).maybeSingle();
-  return { walletsEnabled: data?.local_wallets_enabled === true, remitFeeBps: Number(data?.remit_fee_bps ?? 300) };
+  const { data } = await admin.from("coordinator_program_settings").select("local_wallets_enabled, remit_fee_bps, crypto_enabled, crypto_fee_bps").eq("id", 1).maybeSingle();
+  return {
+    walletsEnabled: data?.local_wallets_enabled === true, remitFeeBps: Number(data?.remit_fee_bps ?? 300),
+    cryptoEnabled: data?.crypto_enabled === true, cryptoFeeBps: Number(data?.crypto_fee_bps ?? 200),
+  };
 }
 
 /** The transfer fee on `baseCents` (minor units), rounded up — to a whole unit for whole-unit currencies like GMD. */

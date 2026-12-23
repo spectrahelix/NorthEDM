@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { calculateGematria } from "@/utils/numerology/gematria";
 import { suggestHebrewSpellings } from "@/utils/numerology/transliterate";
 import type { Report, BirthChartInput, ComponentRole } from "@/utils/numerology/report";
@@ -8,6 +9,18 @@ import { useUnsavedDraft } from "@/utils/useUnsavedDraft";
 import { AstroHebrewReport, He, Mixed } from "./AstroHebrewReport";
 
 const API = "/api/apps-tools/astrology-hebrew";
+const TOOL_PATH = "/apps-and-tools/astrology-hebrew-numerology";
+
+// Birth chart PDF pricing (utils/chartPdf.ts): the chart on screen is always
+// free; only the PDF is counted. While the owner's switch is off, `enabled` is
+// false and Download PDF works as it always has.
+type PdfStatus = { enabled: boolean; priceCents: number; signedIn: boolean; exempt: boolean; firstFree: boolean; credits: number };
+// Kept on this device only, for this tab: the entries to put back after
+// signing in or paying, and which chart's PDF has already been taken.
+const RETURN_KEY = "ne-astro-hebrew-return";
+const UNLOCK_KEY = "ne-astro-hebrew-unlocked";
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 type Place = { label: string; lat: number; lon: number; zone: string };
 type NamePart = { role: ComponentRole; original: string; hebrew: string; meaning: string; meaningSourceUrl: string; edited: boolean };
@@ -93,6 +106,11 @@ const EMPTY: ChartDraft = {
   place: null,
 };
 
+// One chart = who, when and where. Picking a different matching word afterwards
+// is the same chart, so it never costs a second PDF.
+const chartKey = (x: ChartDraft) =>
+  JSON.stringify([x.displayName, x.parts.map((p) => [p.role, p.original, p.hebrew]), x.date, x.accuracy === "unknown" ? null : x.time, x.accuracy, x.place?.lat, x.place?.lon]);
+
 function BirthChart() {
   const [d, setD] = useState<ChartDraft>(EMPTY);
   const [dirty, setDirty] = useState(false);
@@ -103,6 +121,38 @@ function BirthChart() {
   const [report, setReport] = useState<Report | null>(null);
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const restored = useUnsavedDraft<ChartDraft>("ne-astro-hebrew-draft", d, dirty, (saved) => setD(saved));
+  const [pdf, setPdf] = useState<PdfStatus | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfNote, setPdfNote] = useState("");
+  const [pdfAsk, setPdfAsk] = useState<"" | "signin" | "pay">("");
+  const [reportKey, setReportKey] = useState("");
+  const [unlockedKey, setUnlockedKey] = useState("");
+  const [justPaid, setJustPaid] = useState(false);
+
+  const loadPdfStatus = () => fetch(`${API}/pdf`).then((r) => r.json()).then((x: PdfStatus) => setPdf(x)).catch(() => {});
+
+  // After mount: the PDF rule for this visitor, and anything kept across a
+  // sign-in or a payment (deferred a tick, like useUnsavedDraft's restore).
+  useEffect(() => {
+    loadPdfStatus();
+    const t = setTimeout(() => {
+      try {
+        setUnlockedKey(sessionStorage.getItem(UNLOCK_KEY) || "");
+        const q = new URLSearchParams(window.location.search).get("pdf");
+        if (q === "paid") { setJustPaid(true); setPdfNote("Payment received. Press Download PDF to make it."); }
+        if (q === "cancelled") setPdfNote("Payment cancelled. Nothing was charged.");
+        if (q) window.history.replaceState(null, "", TOOL_PATH);
+        const kept = sessionStorage.getItem(RETURN_KEY);
+        if (kept) {
+          sessionStorage.removeItem(RETURN_KEY);
+          const back = JSON.parse(kept) as { d: ChartDraft; chosen: Record<string, string> };
+          if (back?.d?.place) { setD(back.d); setChosen(back.chosen || {}); calculate(back.chosen || {}, back.d); }
+        }
+      } catch { /* private mode or a bad saved value: start clean */ }
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const update = (patch: Partial<ChartDraft>) => { setD((x) => ({ ...x, ...patch })); setDirty(true); };
   const updatePart = (i: number, patch: Partial<NamePart>) => {
@@ -127,7 +177,7 @@ function BirthChart() {
     }
   }
 
-  function buildInput(choices: Record<string, string>): BirthChartInput {
+  function buildInput(choices: Record<string, string>, d: ChartDraft): BirthChartInput {
     return {
       displayName: d.displayName,
       components: d.parts.map((p) => ({ role: p.role, original: p.original, hebrew: p.hebrew, meaning: p.meaning, meaningSourceUrl: p.meaningSourceUrl })),
@@ -141,13 +191,15 @@ function BirthChart() {
     };
   }
 
-  async function calculate(choices = chosen) {
+  async function calculate(choices = chosen, src: ChartDraft = d) {
     setError("");
-    if (!d.place) { setError("Search for the birthplace and choose it from the list."); return; }
+    if (!src.place) { setError("Search for the birthplace and choose it from the list."); return; }
     setBusy(true);
     try {
-      const { report } = await post<{ report: Report }>({ mode: "chart", input: buildInput(choices) });
+      const { report } = await post<{ report: Report }>({ mode: "chart", input: buildInput(choices, src) });
       setReport(report);
+      setReportKey(chartKey(src));
+      setPdfAsk("");
       setDirty(false); // calculated: the local draft is cleared
       requestAnimationFrame(() => document.getElementById("ne-report")?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (e) {
@@ -156,6 +208,70 @@ function BirthChart() {
       setBusy(false);
     }
   }
+
+  const keepForReturn = () => { try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ d, chosen })); } catch { /* ignore */ } };
+
+  // Download PDF. Free and uncounted while the owner's switch is off. When it
+  // is on: the server takes this member's free PDF, or one they paid for, and
+  // only then does the chart print.
+  async function downloadPdf() {
+    if (!report) return;
+    setPdfAsk("");
+    if (!pdf?.enabled || unlockedKey === reportKey) { printReport(report.displayName); return; }
+    setPdfBusy(true);
+    setPdfNote("");
+    try {
+      for (let attempt = 0; ; attempt++) {
+        const res = await fetch(`${API}/pdf`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "use" }) });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.allowed) {
+          setUnlockedKey(reportKey);
+          setJustPaid(false);
+          try { sessionStorage.setItem(UNLOCK_KEY, reportKey); } catch { /* ignore */ }
+          loadPdfStatus();
+          // Print once the unlocked chart has been drawn.
+          setTimeout(() => printReport(report.displayName), 80);
+          return;
+        }
+        if (res.status === 401) { setPdfAsk("signin"); return; }
+        if (res.status === 402) {
+          // Just back from paying: the payment can be recorded a moment after the redirect.
+          if (justPaid && attempt < 5) { await sleep(1500); continue; }
+          setPdfAsk("pay");
+          return;
+        }
+        throw new Error(data.error || "Could not prepare the PDF. Try again.");
+      }
+    } catch (e) {
+      setPdfNote((e as Error).message);
+    } finally {
+      setPdfBusy(false);
+    }
+  }
+
+  async function payForPdf() {
+    setPdfBusy(true);
+    setPdfNote("");
+    try {
+      const res = await fetch(`${API}/pdf`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "checkout" }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) throw new Error(data.error || "Could not start the payment. Try again.");
+      keepForReturn();
+      window.location.assign(data.url);
+    } catch (e) {
+      setPdfNote((e as Error).message);
+      setPdfBusy(false);
+    }
+  }
+
+  const pdfLocked = !!pdf?.enabled && unlockedKey !== reportKey;
+  const pdfHint = !pdf?.enabled || !pdfLocked
+    ? "In the print window choose “Save as PDF”."
+    : !pdf.signedIn ? "Sign in to download. Your first PDF is free."
+    : pdf.exempt ? "Your PDFs are free."
+    : pdf.firstFree ? "Your first PDF is free."
+    : pdf.credits > 0 ? `You have ${pdf.credits} paid PDF${pdf.credits === 1 ? "" : "s"} ready to make.`
+    : `Each PDF after your first is ${money(pdf.priceCents)}. The chart on this page is always free.`;
 
   function chooseMatch(key: string, strongs: string) {
     const next = { ...chosen };
@@ -366,12 +482,26 @@ function BirthChart() {
       </form>
 
       {report && (
-        <div className="mt-8">
+        <div className={pdfLocked ? "mt-8 ne-pdf-locked" : "mt-8"}>
+          <p className="ne-pdf-note">Use the Download PDF button on the page to make this chart&apos;s PDF.</p>
           <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
-            <button type="button" className={btnMain} onClick={() => printReport(report.displayName)}>Download PDF</button>
+            <button type="button" className={btnMain} disabled={pdfBusy} onClick={downloadPdf}>{pdfBusy ? "Preparing…" : "Download PDF"}</button>
             <button type="button" className={btnGhost} onClick={() => document.querySelector("form")?.scrollIntoView({ behavior: "smooth" })}>Edit details</button>
-            <span className="text-xs text-neutral-500">In the print window choose “Save as PDF”.</span>
+            <span className="text-xs text-neutral-500">{pdfHint}</span>
           </div>
+          {pdfNote && <p className="mb-4 rounded-xl bg-violet-300/10 px-3 py-2 text-sm text-violet-100 print:hidden">{pdfNote}</p>}
+          {pdfAsk === "signin" && (
+            <div className="mb-4 rounded-2xl border border-violet-300/30 bg-violet-300/[0.06] p-4 text-sm text-neutral-200 print:hidden">
+              <p>Sign in to download your PDF. Your first one is free, and this chart will be here when you come back.</p>
+              <Link href={`/login?next=${encodeURIComponent(TOOL_PATH)}`} onClick={keepForReturn} className={`${btnMain} mt-3 inline-block`}>Sign in</Link>
+            </div>
+          )}
+          {pdfAsk === "pay" && pdf && (
+            <div className="mb-4 rounded-2xl border border-violet-300/30 bg-violet-300/[0.06] p-4 text-sm text-neutral-200 print:hidden">
+              <p>You have used your free PDF. Each additional PDF is {money(pdf.priceCents)}. The chart on this page stays free to view.</p>
+              <button type="button" className={`${btnMain} mt-3`} disabled={pdfBusy} onClick={payForPdf}>Pay {money(pdf.priceCents)} for this PDF</button>
+            </div>
+          )}
           <AstroHebrewReport report={report} onChooseMatch={busy ? undefined : chooseMatch} />
         </div>
       )}

@@ -114,7 +114,11 @@ export default async function EventsPage() {
             <Link href="/profile/edit" className="text-[#3AFFD4] hover:underline">
               Add your own shows
             </Link>{" "}
-            to your profile.
+            to your profile. Organise a festival?{" "}
+            <Link href="/fest/add" className="text-[#3AFFD4] hover:underline">
+              Add your festival
+            </Link>
+            .
           </p>
         </div>
       </section>

@@ -32,7 +32,7 @@ export async function PATCH(
   if (action === "approve") {
     const { data: app } = await adminClient
       .from("festdash_vendor_applications")
-      .select("vendor_id, user_id")
+      .select("vendor_id, user_id, business_name, email, product_types")
       .eq("id", id)
       .single();
 
@@ -54,6 +54,38 @@ export async function PATCH(
       }
     }
 
+    // Still none: this person only ever sent the FestDash application, which
+    // creates no vendor record (2026-12-08: every brand-new US vendor hit the
+    // 409 below and had to apply a second time on /marketplace/apply). Use the
+    // vendor record their account already owns, or create one from this
+    // application, approved and listed, and link their account to it. They
+    // still aren't orderable until their FestDash listing is paid.
+    if (!vendorId && app?.user_id) {
+      const { data: own } = await adminClient
+        .from("vendors").select("id").eq("user_id", app.user_id).order("id").limit(1).maybeSingle();
+      vendorId = (own?.id as number | null) ?? null;
+      if (!vendorId) {
+        const { data: made, error: makeErr } = await adminClient.from("vendors").insert({
+          name: app.business_name,
+          email: app.email,
+          business_email: app.email,
+          user_id: app.user_id,
+          category: "FestDash",
+          description: app.product_types,
+          status: "approved",
+          is_public: true,
+          vendor_type: "listed",
+          is_founder: false,
+        }).select("id").single();
+        if (makeErr) return NextResponse.json({ ok: false, error: `Couldn't create the vendor record: ${makeErr.message}` }, { status: 500 });
+        vendorId = made.id as number;
+      }
+      await Promise.all([
+        adminClient.from("user_profiles").update({ vendor_id: vendorId, is_vendor: true }).eq("id", app.user_id),
+        adminClient.from("festdash_vendor_applications").update({ vendor_id: vendorId }).eq("id", id),
+      ]);
+    }
+
     if (vendorId) {
       await adminClient.from("festdash_vendors").upsert({
         vendor_id: vendorId,
@@ -65,7 +97,7 @@ export async function PATCH(
       return NextResponse.json({
         ok: false,
         error:
-          "Approved the application, but this person has no vendor record yet, so they are not enrolled in FestDash. Approve them on /admin/vendors first — that grants access — then approve this again.",
+          "This application isn't tied to an account, so there is nobody to enrol. Ask them to sign in and apply again, or approve them on /admin/vendors first.",
       }, { status: 409 });
     }
     if (app?.user_id) {

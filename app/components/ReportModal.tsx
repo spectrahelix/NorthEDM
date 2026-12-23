@@ -15,11 +15,14 @@ export function ReportButton({
   reportedUserId,
   threadId,
   replyId,
+  label,
 }: {
   reporterId: string | null;
   reportedUserId: string;
   threadId?: number;
   replyId?: number;
+  /** Shown as a labelled button (profile pages) instead of the ⚑ on a post. */
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<string>("harassment");
@@ -77,10 +80,12 @@ export function ReportButton({
           e.stopPropagation();
           setOpen(true);
         }}
-        className="font-dm-mono text-xs text-neutral-700 transition hover:text-[#FF5C3A]"
-        title="Report this post"
+        className={label
+          ? "min-h-9 rounded-lg border border-white/15 px-3 py-1.5 text-sm text-neutral-300 transition hover:bg-white/5 hover:text-[#FF5C3A]"
+          : "font-dm-mono text-xs text-neutral-700 transition hover:text-[#FF5C3A]"}
+        title={label ? "Report this member to the moderators" : "Report this post"}
       >
-        ⚑
+        {label ?? "⚑"}
       </button>
 
       {open && (

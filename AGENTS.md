@@ -201,6 +201,75 @@ Built for the first real vendor and now the standard for anything new:
   apply, shop setup, store pages). The links live only in `utils/socials.ts`;
   a blank one hides its button and both blank hide the block. Never guess an
   address — fill in what the owner gives.
+- **Sync inventory — where each item sells (2026-12-10, owner):** a shop has
+  ONE item list (`products`); the marketplace/store pages and the FestDash
+  menu both read it, so there is nothing to copy between them. Two switches
+  per row, `on_marketplace` and `on_festdash` (both default true), say where
+  it sells; a third, `is_food`, puts a festival item on FestEats instead of
+  FestDash (see "FestDash and FestEats" below). The seller sets them on **`/vendor/sync`** ("🔄 Sync inventory" on
+  My Shop, the inventory dashboard and the FestDash dashboard;
+  `/api/vendor/products/channels`, Square-synced items included). Every
+  marketplace-side reader filters `on_marketplace` (store page incl. its
+  off-sale list, market page, item page + sizes, country hub, search, store
+  checkout); the FestDash menu and order route filter `on_festdash`. A new
+  reader of `products` for either side adds its filter. Draft/published is
+  still the one on-sale switch. The owner insert/update/delete policies on
+  `products` admit `is_festdash_vendor` as well as `is_marketplace` — a
+  FestDash-only seller was refused by RLS before this.
+- **The "My Shop" tab (2026-12-10, owner):** the nav tab to `/shop` is
+  labelled **My Shop** (was "Shop"), to set it apart from the Marketplace
+  (every vendor). `/shop` still redirects as before. Shop owners also keep the
+  older "My Shop" link to the hub `/vendor`.
+- **Google Play readiness (2026-12-10, owner):** three things Play's review
+  looks for, all built into the site because the Android app is a shell that
+  loads it. (1) **Delete my account** — `/account/delete` (linked from Edit
+  profile, the Terms and the Privacy Policy; this is the "account deletion
+  URL" for Play Console) → `/api/account/delete`. An ordinary member is
+  deleted on the spot (`auth.admin.deleteUser`; the FK cascades take profile,
+  posts, messages, check-ins; order rows keep with the customer link nulled).
+  An account with a shop, promoter, runner or audio-seller row is NOT deleted:
+  the owner is alerted (`notifyAccountDeletion`) and finishes it in
+  /admin/users. An order in progress refuses; archon/warden/owner are refused.
+  A check that can't be read counts as "something is there". (2) **Block** —
+  one table, `message_blocks`; `MessageBlockButton` ("Block member") on
+  profiles and in Messages. The DB policy stops DMs both ways, and
+  `blockedIds()` in `utils/blocks.ts` hides the blocked member's forum threads
+  and replies from the blocker. A new place that shows members' posts filters
+  with it. Profiles also have **Report member** (`ReportButton` with `label`).
+  (3) **Terms at signup** — the signup form's tick box is required and
+  `/api/auth/signup` refuses without `acceptTerms`; the time is stored in
+  `user_profiles.terms_accepted_at` (private column). `SocialAuth` states the
+  same agreement under its buttons. Nothing @northedm.com receives mail (no MX
+  records, checked 2026-12-10): the contact address on legal pages is
+  northedm1@gmail.com until Workspace is set up.
+- **Android app testers (2026-12-12, owner)** — `utils/appTesting.ts`. Play's
+  closed test needs testers on a list, and Play's API manages that list only
+  as **Google Groups**, never single emails. So the list is ONE Google Group
+  anyone can join by themselves; joining it is what makes someone a tester,
+  with nothing for the owner to do per person. Two settings on
+  /admin/festdash/coordinators: `app_tester_group` (name@googlegroups.com;
+  blank = no join step) and `app_testing_live` (on only once Google has
+  approved the test and the tester link works — a dead "App not available"
+  link was on the home page before this). **`/android`** is the one page with
+  the steps (join the group → become a tester → install, 14 days); the home
+  banner and `AppTesterNudge` on the welcome screen link to it and show only
+  when there is a group or the link is live. Since 2026-12-20 the layout also
+  shows `<AppTesterNudge sitewide />` to signed-in members on every page, only
+  in a browser on an Android phone (not inside the app), until they tap ✕ on
+  that device. The site does not know who has Android (sign-ins go through
+  the server, so `auth.sessions` holds the server's user agent): the check is
+  the browser's. `/api/app-testing` returns the
+  tester link only when live. Don't put the Play tester link anywhere else.
+- **Shop hours (2026-12-10, owner):** each shop has an open/closed switch
+  (`vendors.accepting_orders`) and optional opening hours (`vendors.open_hours`:
+  null = open any time, the default; else `{ tz, days[7] of {open, close} |
+  null }`, Sunday first, a close earlier than the open runs past midnight).
+  `shopOpenState()` in `utils/shopHours.ts` is the one rule. The shop sets
+  them in `ShopHoursCard` (FestDash dashboard and My Shop; `/api/vendor/hours`,
+  service role). They apply to **FestDash orders**: `/api/festdash/orders`
+  refuses a closed shop (409), and `/api/festdash/vendors` and the menu route
+  return `open` + a note the order page shows. Store (parcel) checkout is not
+  gated by hours. Both columns are granted to anon/authenticated.
 - **Long forms** (anything a person fills in for more than a minute, especially
   with a photo picker): `useUnsavedDraft` from `utils/useUnsavedDraft.ts` restores
   the draft if a phone reloads the tab. The service worker already refuses to
@@ -524,7 +593,7 @@ sharing — browsers stop location when the screen locks.
 > kept by the owner outside the split (`recordSaleSplit` treats it like the
 > service fee). `transferFeeCents()` is the one formula. The
 > Gambia country hub (/marketplace/country/GM) pins these rules; the small
-> `IntlPaymentNote` (owner's wording) sits on /festdash, the FestDash order
+> `IntlPaymentNote` (owner's wording) sits on /festdash/africa, the FestDash order
 > page, store carts, signup, shop-setup and the pass page.
 
 A regional **coordinator** (Gee, The Gambia) signs up local shops, collects
@@ -768,7 +837,9 @@ through the site; it records what moved and who confirmed it.** Full design in
   that works (US → Gambia).
   **A promoter's own shop (2026-11-03)** is a shop that promoter referred:
   10% off the fee automatically and they keep the promoter share of its sales
-  and fee payments (90% to them, 10% to the owner). `selfReferral()` in
+  and fee payments. **Subscription fees: promoter keeps 10% of the amount
+  actually paid ($3 on $30); NorthEDM receives 90% ($27), before provider
+  costs** (owner clarified 2026-11-10). `selfReferral()` in
   `utils/coordinator.ts`; applications set it as `coordinator_user_id` when no
   other code is given, `quote()` and the purse fee fall back to it. Gee's shop
   is the first case.
@@ -866,12 +937,41 @@ through the site; it records what moved and who confirmed it.** Full design in
   `ConversionNote` beside each checkout says exactly that (owner's decision:
   the buyer carries the conversion fee). Prices in USD at Stripe are
   eligible; GMD sessions are presented as GMD.
-- **Shop by country (2026-11-04).** /marketplace shows a "Check all shops
-  from <country>" card (`CountryCards`) for every country outside the US with
-  at least one public, unsuspended shop (`vendors.country`); each opens
-  `/marketplace/country/<iso2>` listing those shops with their items, prices
-  in the shop's currency with ≈ in the visitor's. New countries appear on
-  their own — the owner wants people from everywhere to feel welcome.
+- **A US site that links other countries (owner, 2026-12-10).** The main
+  /marketplace list shows **US shops only** (`vendors.country` null or US).
+  Shops elsewhere are reached from a quiet "Shops in other countries" strip
+  under the list (`CountryCards`, one link per country with a public,
+  unsuspended shop) → `/marketplace/country/<iso2>`, which lists them with
+  prices in the shop's currency and ≈ in the visitor's. New countries appear
+  on their own. On /festdash the only pointer abroad is the small "Outside the
+  US? FestDash in other countries" link to /festdash/africa. Don't put a
+  country's name, flag card or "Africa" button back on the US pages.
+- **Dollar stablecoins for Gambian shops — built, SWITCHED OFF (owner,
+  2026-12-11).** A third way to pay on a local-rail shop's FestDash order:
+  `paymentMethod = "crypto"`. The customer pays from their own crypto wallet on
+  Stripe's page (`payment_method_types: ["crypto"]`: USDC, USDP, USDG) and
+  Stripe settles **US dollars** to NorthEDM — NorthEDM never receives or
+  forwards coins itself (doing that is money transmission: FinCEN, and PA Act 7
+  of 2025). Rules, all in `utils/localRules.ts` + `/api/festdash/orders`:
+  the order stays priced in the shop's currency; the charge is converted to USD
+  at the live `utils/fx.ts` rate (refused when only the fallback rate is
+  available) and kept in `festdash_orders.charged_currency/charged_cents`;
+  `crypto_fee_bps` (2%) replaces the transfer fee as the customer's line
+  ("Crypto processing fee", stored in `remit_fee_cents`, the owner's, outside
+  the split); the customer's wallet pays the network fee. **Stablecoin payments
+  can't be held**, so the order is charged when placed; `orders/[id]` skips the
+  capture at delivery and **refunds** on a decline (`payment_method ===
+  "crypto"`). The split is booked at delivery exactly like a card on a Gambian
+  shop (`collected_by = 'owner'`, `payment_method = 'crypto'`). **Live only
+  when Stripe has approved "Stablecoins and Crypto" on the account (requested
+  in Dashboard → Settings → Payment methods; it was off on 2026-12-11) AND
+  `coordinator_program_settings.crypto_enabled` is on** (checkbox on
+  /admin/festdash/coordinators). Not built: stablecoin on Gambian **store**
+  carts; automatic payouts — shops, coordinators and runners are paid from the
+  Stripe Dashboard (Global Payouts → crypto wallet; The Gambia is supported)
+  and recorded with **Sent by Remitly** until that is automated; an
+  auto-refund for a stablecoin order the shop never answers. Never tested with
+  a real wallet: the first test is a small real order.
 - **Service fee + FestDash passes (2026-11-04)** — `utils/festdashPass.ts`.
   Every FestDash order (pickup or delivery, every rail) carries a customer
   **service fee**: `service_fee_bps` (5%) of the items after any code, at least
@@ -914,6 +1014,38 @@ Currently lights out (update this list when it changes):
 # Project features
 
 ## FestDash — festival delivery network
+**FestDash and FestEats: one engine, two lines (owner, 2026-12-20)** —
+`utils/festLines.ts`. The owner is taking them to market as two products,
+each meant to become its own app next to the NorthEDM app: **FestEats sells
+food and drink, FestDash sells goods.** An item is one or the other:
+`products.is_food` (default false = goods), ticked by the seller in the
+**Food** column on `/vendor/sync`. `on_festdash` still means "sells through
+festival delivery" for both lines. Everything behind the storefront is ONE
+implementation: orders (`festdash_orders`, with `line` = `festdash` |
+`festeats`), runners, codes, fees, passes, listings (one listing covers
+both), payouts, and the shared pages under `/festdash/*` (vendor dashboard,
+vendor signup, runner console, pass, track, my orders). The line-specific
+parts are two thin pages each over shared components: `/festdash` and
+`/festeats` render `FestLanding`, `/festdash/order` and `/festeats/order`
+render `OrderFlow` (both in `app/components/festdash/`). The menu and vendor
+routes take `?line=`; the order route takes `line` in the body, prices only
+that line's items and stores it. `vendorIdsOnLine()` is the one rule for
+which shops a line lists: FestEats = shops with a food item on sale;
+FestDash = shops with a goods item, plus shops with no festival items yet.
+A new reader of the festival menu or vendor list takes a line. Don't build a
+second order table, runner pool or checkout for FestEats. Marketplace deep
+links (`/festdash/order?vendor=<id>`) still open FestDash; a food-only shop
+isn't found there and the customer lands on the vendor list.
+
+**Two public pages (owner, 2026-12-08).** `/festdash` is the US festival page:
+card-rail vendors only, plus the "Get Set Up" walkthrough for customers,
+vendors and runners (its fee numbers are read from `coordinator_program_settings`,
+never typed in). `/festdash/africa` holds everything for coordinator regions
+(The Gambia) and is linked from the US hero; `/festdash/shop-setup` hangs off
+it. Don't put wallet, dalasi or coordinator wording back on `/festdash`. How
+African customers will pay beyond card is undecided, so the Africa page states
+only what checkout does today.
+
 Full spec, current state, data model, state machine, and phased build plan live
 in [`docs/FESTDASH.md`](docs/FESTDASH.md). In short: festival-goers order from a
 vendor set up at their festival, prepay into **escrow**, and a registered
@@ -923,6 +1055,81 @@ phone)**, after which escrowed funds release to the vendor's payout account.
 Recommended integrations: **Stripe Connect** (escrow + vendor payouts — note
 GoDaddy/Square don't fit this) and **Mapbox** (live map). Read the doc before
 working on FestDash.
+
+## Rescue button (2026-12-08)
+`/rescue` (in the main nav and on the FestDash hero): a signed-in person picks
+medical / unsafe / lost / other, presses the button, and their GPS position goes
+to the response team. `/rescue/dispatch` is the responder console (live list,
+`LiveMap` with a route to the person, **I'm responding**, **Mark resolved**).
+Routes: `/api/rescue` (status + send), `/api/rescue/[id]` (location, cancel,
+acknowledge, resolve), `/api/rescue/dispatch` (the console's poll). Helpers in
+`utils/rescue.ts`. Tables `rescue_requests` and `rescue_responders` have no
+end-user grant at all: service role only, the routes are the access rule.
+- **Responders** = the **First Responder** tag (`is_first_responder`, given in
+  /admin/users like any tag) or an admin. The requester's phone number is
+  returned only by the dispatch poll.
+- **On duty** = a responder's console polled within `ON_DUTY_MS` (3 min). The
+  button is offered, and `POST /api/rescue` accepts, **only while someone is on
+  duty** — a request must never go to an empty room. Don't remove that gate.
+- "Call 911" is on screen in every state of `/rescue`. Keep it.
+- `POST /api/rescue` is deliberately **not** behind `shieldForm`: its timing
+  trap refuses anything sent in under 2.5 s. The guards are sign-in and one
+  live request per person (unique index).
+- A request without GPS is accepted when the person describes where they are.
+- **Requests belong to a festival** (2026-12-08): `rescue_requests.event_id` is
+  the sender's check-in at the time. A responder registered to festivals
+  (`rescue_responder_events`) sees and is alerted to only those festivals'
+  requests; a responder with no registrations, and every admin, is "general"
+  and sees all of them. A request from someone not checked in goes to general
+  responders only. `canSee()` / `onDutyCountFor()` / `responderIdsFor()` in
+  `utils/rescue.ts` are the one rule; the on-duty gate counts only responders
+  who would see that person's request. New request → the bell for everyone
+  who can see it, an email to them, and the owner's push.
+- **Becoming a responder:** `/rescue/respond` (verified account + `shieldForm`)
+  → `first_responder_applications` → the owner is emailed and pushed at once
+  (`notifyResponderApplication`) and every approver gets the bell →
+  **`/rescue/approvals`**: Approve gives the tag through `setMemberTag` and
+  registers them to the festival they named (or one the approver attaches);
+  the applicant is emailed. Approvers are admins and holders of the **Rescue
+  Coordinator** tag (`is_rescue_coordinator`, given in /admin/users) — that tag
+  is how the owner shares approval power. Nobody decides their own application.
+- **Its own home-screen app:** `app/rescue/layout.tsx` points /rescue pages at
+  `/rescue.webmanifest` (start_url `/rescue`, red SOS icons in
+  `public/icons/rescue-*`), and `InstallSteps` on /rescue gives the iPhone and
+  Android steps. The home page advertises Rescue (free) above the check-in card.
+- Not built yet (owner pinned, 2026-12-08): the **Harm Reductionist** tag and
+  how people are vouched for it; a text-message fallback; an all-requests
+  overview map; drawing a festival's boundary (scoping is by check-in, not GPS).
+
+## Festival check-in (2026-12-08)
+A "festival" is any approved `local_events` row, so everything the events
+pipeline or /admin/events adds can be checked into. `FestCheckIn` on the home
+page lists events running now (festivals first) with **I'm here**;
+`/fest/<event id>` is the event's own page (details, people checked in, its
+vendors from `local_events.vendor_ids` filtered through `publicVendorIds`,
+FestDash, Rescue, `CheckInButton`). `/api/checkin` (GET / POST / DELETE),
+helpers in `utils/checkin.ts`, table `event_checkins` (service role only).
+- One live check-in per person; checking in elsewhere ends the last one, and a
+  check-in ends by itself a day after the event does (`isOnNow`).
+- Only **counts** leave the server — never who is checked in.
+- `event_checkins.role` (`attendee | vendor | artist | staff | responder`) is
+  there for later variants; everyone is an attendee today.
+- Link new festival features (artists, schedules, announcements) by event id
+  and show them on `/fest/<id>`; don't build a second festival table.
+- **Organisers add their own festival (2026-12-08):** `/fest/add` (verified
+  account + `shieldForm`, draft kept by `useUnsavedDraft`) →
+  `festival_submissions` (service role only) → the owner is emailed and pushed
+  and every admin gets the bell (`notifyFestivalSubmission`) →
+  **`/fest/approvals`**. Approve publishes it as a `local_events` row (source
+  `manual`, `dedupKey()`, the same shape as /admin/events → Add an event; a
+  festival already on the calendar is linked, not duplicated), records the
+  submitter in `event_organizers`, and emails them their festival page and the
+  staff sign-up link. **Only the owner and site admins decide festivals**
+  (`adminGuard`); Rescue Coordinators approve responders, never festivals
+  (owner's decision, 2026-12-08). `/rescue/approvals` shows each festival's
+  organiser beside a responder application so the approver can check with them.
+  An organiser has no powers of their own yet; `event_organizers` is where
+  those would hang.
 
 ## Apps and Tools — Astrology and Hebrew Numerology Calculator (2026-11-03)
 `/apps-and-tools` (menu entry **Apps and Tools**; tools listed in
@@ -952,10 +1159,30 @@ lives in `utils/numerology/` — one copy, shared with the agent skill:
 - `utils/numerology/*.ts` import each other with `.ts` extensions
   (`allowImportingTsExtensions`) so Node can run them directly for tests and
   the skill. Keep them erasable TypeScript (no enums/namespaces).
-- **Legal posture** (owner informed 2026-11-03, not legal advice): free tool,
-  reflective wording. Pennsylvania 18 Pa.C.S. § 7104 makes predicting the
+- **Legal posture** (owner informed 2026-11-03, not legal advice): reflective
+  wording, no predictions. Pennsylvania 18 Pa.C.S. § 7104 makes predicting the
   future *for gain* "by the movements of the heavenly bodies" a misdemeanor —
   don't charge for readings/predictions without a lawyer's OK.
+- **Birth chart PDF pricing — built, SWITCHED OFF (owner, 2026-12-12)** —
+  `utils/chartPdf.ts`. The owner's rule: **the calculation is never charged
+  for** — the chart on screen and the word and number tools are free for
+  everyone, with no account. Only **making the PDF** of a birth chart is
+  counted: a member's first PDF is free, each later one costs
+  `chart_pdf_price_cents` (99) by card first, and promoters, wardens and
+  archons never pay (`chartPdfExempt`). `/api/apps-tools/astrology-hebrew/pdf`
+  (GET status; POST `use` / `checkout`), table `chart_pdf_uses` (service role
+  only; one free row per member by unique index, one row per paid Stripe
+  session, `kind = chart_pdf` in the FestDash webhook). Nothing about the
+  chart is stored; one chart = who/when/where (`chartKey`), so picking a
+  different matching word never costs again, and the entries are kept in
+  `sessionStorage` across the sign-in or the payment. A locked chart prints as
+  a one-line note (`.ne-pdf-locked` in the page's print CSS). **Live only when
+  `coordinator_program_settings.chart_pdf_enabled` is on** (checkbox and price
+  on /admin/festdash/coordinators); off = every PDF free, no sign-in, as
+  before. The owner's position is that a PDF fee is not a fee for a reading;
+  whether § 7104 sees it that way is a lawyer's call, and so is the switch.
+  Not settled: Google Play's rule that digital goods bought inside an Android
+  app use Play billing — this is a card payment through Stripe.
 - A friend's book calculator may be added **only with his written permission**;
   methods go in `.claude/skills/hebrew-birth-chart/reference/book-notes.md`.
 

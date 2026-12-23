@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { BackBar } from "@/app/components/BackBar";
 import { PayoutsCard } from "@/app/components/PayoutsCard";
+import { ShopHoursCard } from "@/app/components/ShopHoursCard";
 import { BridgeIntake } from "@/app/components/festdash/BridgeIntake";
 import { AccentPicker } from "@/app/components/AccentPicker";
 import { formatMoney } from "@/utils/money";
@@ -133,6 +134,17 @@ export default function MyShopPage() {
             </>
           )}
         </section>
+
+        {/* Sync inventory: one item list, sold on the Marketplace, FestDash or both */}
+        <Link href="/vendor/sync" className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#00D4FF]/40 bg-[#00D4FF]/10 p-5 transition hover:bg-[#00D4FF]/15">
+          <span>
+            <span className="font-semibold text-white">🔄 Sync inventory</span>
+            <span className="mt-1 block text-sm text-neutral-300">One item list for your Marketplace shop and FestDash. Choose which items sell where.</span>
+          </span>
+          <span className="shrink-0 rounded-xl bg-[#00D4FF] px-4 py-2 text-sm font-semibold text-black">Open</span>
+        </Link>
+
+        {me.festdash && <div className="mt-4"><ShopHoursCard /></div>}
 
         {/* Shop controls */}
         <section className="mt-4 grid gap-3 sm:grid-cols-2">

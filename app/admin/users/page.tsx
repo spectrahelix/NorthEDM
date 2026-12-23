@@ -5,6 +5,7 @@ import { createClient } from "@/utils/supabase/client";
 import { RankBadge } from "@/app/components/RankBadge";
 import Link from "next/link";
 import { UsernameNudge } from "./UsernameNudge";
+import { CopyEmail } from "@/app/components/CopyEmail";
 import { MEMBER_TAGS, TAG_CONFIG, type MemberTag } from "@/app/components/roleColors";
 import { SITE_RANKS, RANK_INFO, isSiteRank, type SiteRank } from "@/utils/ranks";
 
@@ -24,6 +25,8 @@ type AdminUser = {
   is_artisan?: boolean;
   is_driver?: boolean;
   is_forager?: boolean;
+  is_first_responder?: boolean;
+  is_rescue_coordinator?: boolean;
   extra_ranks?: string[] | null;
   is_site_moderator?: boolean;
   email_confirmed_at?: string | null;
@@ -43,11 +46,15 @@ function holds(u: AdminUser, t: MemberTag): boolean {
     case "artisan": return !!u.is_artisan;
     case "forager": return !!u.is_forager;
     case "founder": return !!u.is_founder;
+    case "first_responder": return !!u.is_first_responder;
+    case "rescue_coordinator": return !!u.is_rescue_coordinator;
   }
 }
 const FIELD_OF: Record<MemberTag, keyof AdminUser> = {
   merchant: "is_marketplace", promoter: "is_promoter", festdash_vendor: "is_festdash_vendor", vendor: "is_vendor",
   driver: "is_driver", artisan: "is_artisan", forager: "is_forager", founder: "is_founder",
+  first_responder: "is_first_responder",
+  rescue_coordinator: "is_rescue_coordinator",
 };
 /** Public = approved, listed, and not switched off (lights out). */
 function shopState(shop: Shop): "public" | "hidden" | "unlisted" {
@@ -386,8 +393,9 @@ export default function AdminUsersPage() {
                       <RankBadge role={u.role} name={u.display_name || u.email} tags={[]} />
                     </Link>
                     <p className="mt-0.5 break-all font-dm-mono text-[11px] text-neutral-500">
-                      {u.username ? `@${u.username} · ` : ""}{u.email} · joined {memberSince(u.created_at)}
+                      {u.username ? `@${u.username} · ` : ""}joined {memberSince(u.created_at)}
                     </p>
+                    {u.email && <CopyEmail email={u.email} className="mt-1 font-dm-mono text-[11px] text-neutral-300" />}
                     <EmailVerified user={u} />
                   </div>
                   <div className="flex shrink-0 items-center gap-2">

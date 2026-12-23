@@ -13,6 +13,13 @@ export type NavLink = {
 
 export const NAV_LINKS: NavLink[] = [
   {
+    href: "/",
+    label: "Home",
+    color: "#E5E7EB",
+    bg: "rgba(229,231,235,0.08)",
+    border: "rgba(229,231,235,0.28)",
+  },
+  {
     href: "/forum",
     label: "Forum",
     color: "#CC00FF",
@@ -49,7 +56,7 @@ export const NAV_LINKS: NavLink[] = [
   },
   {
     href: "/shop",
-    label: "Shop",
+    label: "My Shop",
     color: "#E8FF47",
     bg: "rgba(232,255,71,0.08)",
     border: "rgba(232,255,71,0.28)",
@@ -88,6 +95,15 @@ export const NAV_LINKS: NavLink[] = [
     color: "#FB923C",
     bg: "rgba(251,146,60,0.12)",
     border: "rgba(251,146,60,0.35)",
+    bold: true,
+  },
+  // Rescue (owner, 2026-12-08): the help button has to be one tap from anywhere.
+  {
+    href: "/rescue",
+    label: "🆘 Rescue",
+    color: "#FF6B6B",
+    bg: "rgba(255,107,107,0.12)",
+    border: "rgba(255,107,107,0.45)",
     bold: true,
   },
 ];

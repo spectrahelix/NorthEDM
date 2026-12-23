@@ -1,0 +1,17 @@
+{
+  "id": "/rescue",
+  "name": "NorthEDM Rescue",
+  "short_name": "Rescue",
+  "description": "Send your location to the on-site response team at a festival. Free.",
+  "start_url": "/rescue",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050506",
+  "theme_color": "#C81818",
+  "icons": [
+    { "src": "/icons/rescue-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/rescue-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/rescue-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

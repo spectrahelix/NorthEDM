@@ -22,6 +22,7 @@ import { UserPopover } from "@/app/components/UserPopover";
 import { RankBadge } from "@/app/components/RankBadge";
 import { AvatarBorder } from "@/app/components/AvatarBorder";
 import { getMyUserProfile, getUserProfileMap } from "@/utils/supabase/user-profiles";
+import { blockedIds } from "@/utils/blocks";
 import { getProfile } from "@/utils/supabase/profile";
 import { Suspense } from "react";
 
@@ -132,7 +133,9 @@ export default async function ForumPage({
   }
 
   const { data } = await query.limit(50);
-  const threads = (data ?? []) as Thread[];
+  // Threads by members this person blocked are hidden from them.
+  const blocked = await blockedIds(supabase, user?.id);
+  const threads = ((data ?? []) as Thread[]).filter((t) => !blocked.has(t.user_id));
 
   const userIds = [...new Set(threads.map((t) => t.user_id))];
   const profileMap = await getUserProfileMap(supabase, userIds);

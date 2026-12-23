@@ -42,6 +42,7 @@ export default function SignupPage() {
   const [resent, setResent] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState("");
+  const [agree, setAgree] = useState(false);
 
   // The real rules, checked live. The old meter here scored a password out of
   // four on length plus a capital and a digit, which said "Strong" to
@@ -76,6 +77,11 @@ export default function SignupPage() {
       setLoading(false);
       return;
     }
+    if (!agree) {
+      setError("Please tick the box to agree to the Terms of Service and Privacy Policy.");
+      setLoading(false);
+      return;
+    }
 
     const res = await fetch("/api/auth/signup", {
       method: "POST",
@@ -88,6 +94,7 @@ export default function SignupPage() {
         referralCode: referralCode || undefined,
         website,
         next,
+        acceptTerms: agree,
         elapsedMs: openedAt.current === null ? undefined : Date.now() - openedAt.current,
       }),
     });
@@ -318,6 +325,15 @@ export default function SignupPage() {
                 onChange={(e) => setWebsite(e.target.value)}
               />
             </div>
+
+            <label className="flex items-start gap-3 text-sm text-neutral-300">
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#39FF14]" />
+              <span>
+                I agree to the{" "}
+                <Link href="/terms" target="_blank" className="text-[#3AFFD4] underline underline-offset-4">Terms of Service</Link> and{" "}
+                <Link href="/privacy" target="_blank" className="text-[#3AFFD4] underline underline-offset-4">Privacy Policy</Link>.
+              </span>
+            </label>
 
             {error && (
               <p className="rounded-lg border border-[#FF5C3A]/20 bg-[#FF5C3A]/10 px-4 py-2.5 text-sm text-[#FF5C3A]">

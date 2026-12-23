@@ -6,6 +6,7 @@ import { createClient } from "@/utils/supabase/client";
 import { formatMoney } from "@/utils/money";
 import { DEFAULT_SPLITS, platformShareBps } from "@/utils/gambiaPay";
 import { BillingCard } from "@/app/components/BillingCard";
+import { ShopHoursCard } from "@/app/components/ShopHoursCard";
 type Order = {
   id: string;
   customer_name: string;
@@ -19,6 +20,7 @@ type Order = {
   currency?: string;
   payment_method?: string;
   fulfillment?: string;
+  line?: string;
   created_at: string;
 };
 const statusLabel = (o: Pick<Order, "status" | "fulfillment">) =>
@@ -215,6 +217,7 @@ export default function VendorDashboard() {
               <p className="font-dm-mono text-xs text-neutral-500">Vendor Dashboard</p>
               <Link href="/festdash/driver" className="font-dm-mono text-xs text-purple-400 hover:text-purple-300">Runner View →</Link>
               <Link href="/vendor/dashboard" className="font-dm-mono text-xs text-[#00D4FF] hover:text-[#00D4FF]/80">Add / edit items →</Link>
+              <Link href="/vendor/sync" className="rounded-lg bg-[#00D4FF] px-2.5 py-1 font-dm-mono text-xs font-semibold text-black hover:opacity-90">🔄 Sync inventory</Link>
               <Link href="/promote/codes" className="font-dm-mono text-xs text-[#39FF14] hover:text-[#39FF14]/80">Referral Codes →</Link>
               <Link href="/festdash/commission-codes" className="font-dm-mono text-xs text-orange-400 hover:text-orange-300">Commission Codes →</Link>
             </div>
@@ -226,6 +229,8 @@ export default function VendorDashboard() {
         </div>
 
         {/* Monthly FestDash listing (card rail only; wallet-rail shops pay their coordinator) */}
+        <ShopHoursCard />
+
         <BillingCard kind="festdash" what="FestDash listing" />
 
         {/* Stripe payouts status */}
@@ -495,6 +500,7 @@ function OrderCard({
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold text-white">{order.customer_name}</p>
+          <p className="font-dm-mono text-[10px] uppercase tracking-widest text-orange-400">{order.line === "festeats" ? "FestEats" : "FestDash"}</p>
           <p className="text-sm text-neutral-400">{order.campground_zone}</p>
           <p className="text-xs text-neutral-500">Window: {order.delivery_window}</p>
         </div>

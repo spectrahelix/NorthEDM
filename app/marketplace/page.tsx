@@ -81,10 +81,13 @@ export default async function MarketplacePage() {
     .eq("is_public", true)
     .order("created_at", { ascending: false });
 
-  const vendors = (data ?? []) as Vendor[];
-  // One "Check all shops from …" card per country outside the US with a live shop.
+  const allVendors = (data ?? []) as Vendor[];
+  // This is the US marketplace (owner, 2026-12-10): the page lists US shops.
+  // A shop in another country is reached from the "Shops in other countries"
+  // strip under the list, which links to its country page.
+  const vendors = allVendors.filter((v) => String(v.country || "US").toUpperCase() === "US");
   const byCountry = new Map<string, number>();
-  for (const v of vendors) {
+  for (const v of allVendors) {
     const c = String(v.country || "US").toUpperCase();
     if (c !== "US" && !v.suspended_at) byCountry.set(c, (byCountry.get(c) ?? 0) + 1);
   }
@@ -338,8 +341,6 @@ export default async function MarketplacePage() {
       </section>
       )}
 
-      <CountryCards countries={countryCounts} />
-
       {vendors.length > 0 ? (
         <section className="mx-auto max-w-6xl px-6 py-16">
           <div className="mb-8">
@@ -467,6 +468,8 @@ export default async function MarketplacePage() {
           ))}
         </div>
       </section>
+
+      <CountryCards countries={countryCounts} />
 
       <section className="mx-auto max-w-6xl px-6 pb-16">
         <div className="rounded-[2rem] border border-white/10 bg-white/[0.03] p-8">
