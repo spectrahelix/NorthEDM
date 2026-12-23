@@ -21,6 +21,9 @@ export default async function ShopPage() {
     if (!isAdmin) {
       const mine = await myStoreSlug(serviceClient(), user.id);
       if (mine) redirect(`/${mine}`);
+      // A shop with no storefront of its own (marketplace page only): "My Shop" is their hub.
+      const { data: prof } = await supabase.from("user_profiles").select("vendor_id").eq("id", user.id).maybeSingle();
+      if (prof?.vendor_id) redirect("/vendor");
     }
   }
   redirect(BRAND_SHOP_PATH);

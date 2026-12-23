@@ -124,7 +124,7 @@ export function ImageCropper({ file, onDone, onCancel, remaining = 0 }: {
         <p className="font-dm-mono text-[11px] uppercase tracking-widest text-neutral-500">
           Frame your photo{remaining > 0 ? ` · ${remaining} more after this` : ""}
         </p>
-        <p className="mt-1 text-sm text-neutral-400">Drag to move, pinch or slide to zoom. The square is exactly what customers see.</p>
+        <p className="mt-1 text-sm text-neutral-400">Drag to move, pinch or slide to zoom. Customers see what&apos;s inside the square.</p>
 
         <div
           className="relative mx-auto mt-4 touch-none select-none overflow-hidden rounded-xl bg-neutral-900"
@@ -148,7 +148,7 @@ export function ImageCropper({ file, onDone, onCancel, remaining = 0 }: {
 
         <button type="button" onClick={() => setStudio(true)}
           className="mt-4 w-full rounded-xl border border-[#39FF14]/40 px-4 py-2 text-sm text-[#39FF14] hover:bg-[#39FF14]/10">
-          ✨ Studio: remove the background
+          ✨ Studio: remove the background, add a backdrop
         </button>
 
         <div className="mt-4 flex justify-end gap-3">

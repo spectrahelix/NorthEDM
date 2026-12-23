@@ -106,26 +106,28 @@ function guided(p: Float32Array, rgba: ArrayLike<number>, W: number, H: number, 
 /**
  * Turn a raw model mask (any non-zero = product) into a clean alpha channel:
  * keep only the region(s) the person tapped (stray blobs elsewhere go), fill
- * holes inside the product (printed artwork the model wasn't sure of), snap
+ * holes inside the product (printed artwork the model wasn't sure of) — except
+ * a gap the person tapped as "not the item" (`cuts`: inside a mug handle, a
+ * strap loop), which stays see-through — snap
  * the edge to the photo's real outline when the photo is given, smooth what
  * wobble is left, and feather a pixel or two so it doesn't look cut with
  * scissors. Returns 0–255 alpha, W×H.
  */
 export function cleanMask(
-  mask: ArrayLike<number>, W: number, H: number, seeds: Seed[] = [], rgba?: ArrayLike<number>,
+  mask: ArrayLike<number>, W: number, H: number, seeds: Seed[] = [], rgba?: ArrayLike<number>, cuts: Seed[] = [],
 ): Uint8ClampedArray {
   let on: Uint8Array = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) on[i] = mask[i] ? 1 : 0;
 
-  const starts = seeds
-    .map((s) => Math.round(Math.min(H - 1, Math.max(0, s.y))) * W + Math.round(Math.min(W - 1, Math.max(0, s.x))))
-    .filter((i) => on[i]);
+  const at = (s: Seed) => Math.round(Math.min(H - 1, Math.max(0, s.y))) * W + Math.round(Math.min(W - 1, Math.max(0, s.x)));
+  const starts = seeds.map(at).filter((i) => on[i]);
   on = starts.length ? flood(on, W, H, starts) : largest(on, W, H);
 
-  // Holes: background not reachable from the picture's border is inside the product.
+  // Holes: background not reachable from the picture's border is inside the
+  // product, unless the person tapped it as not the item.
   const off = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) off[i] = on[i] ? 0 : 1;
-  const border: number[] = [];
+  const border: number[] = cuts.map(at);
   for (let x = 0; x < W; x++) border.push(x, (H - 1) * W + x);
   for (let y = 0; y < H; y++) border.push(y * W, y * W + W - 1);
   const outside = flood(off, W, H, border);

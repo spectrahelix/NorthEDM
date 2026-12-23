@@ -157,6 +157,18 @@ Built for the first real vendor and now the standard for anything new:
   `.claude/skills/product-photo` (`scripts/product-photo.mjs`, agent
   `product-photographer`). Backdrops come only from `BACKDROPS`. Fix cut-out
   quality there, not in a one-off script.
+- **Adding an item (2026-12-23, owner: "simple and easy"):** `/vendor/dashboard`
+  leads with a four-field form — name, price, photo, description. Category,
+  stock, shipping weight and specs are under **More options**; payouts, Sync
+  inventory and Square sit below the item list. A saved item is confirmed by
+  name with a link; publishing needs a price; a shop that isn't public yet is
+  told so. Don't add fields above "More options". The dried-goods weight
+  shortcuts (`WEIGHT_PRESETS`) show only for the NorthEDM shop
+  (`SpecsEditor weightPresets`). In Studio, `cleanMask(…, cuts)` leaves a gap
+  open when the owner tapped it as **Not item** (inside a mug handle); it
+  fills every other enclosed hole. `/shop` sends an owner whose shop has no
+  storefront to `/vendor`. CarlyIsFunny (vendor 8) is run by Carly's account
+  (`carmapolyce`, Merchant tag), linked 2026-12-23.
 - **Sizes of one item (2026-11-05):** "one picture per mushroom, with weight
   buttons". Each size is its own `products` row, with its own price, stock,
   shipping weight and receipt name, so checkout, stock and shipping are
