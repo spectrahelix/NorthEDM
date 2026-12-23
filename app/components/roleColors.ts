@@ -45,7 +45,9 @@ export const TAG_CONFIG: Record<
   // "marketplace" is the seller tag: shown as Merchant (owner, 2026-11-05). Key kept for hidden_tags.
   marketplace:     { label: "Merchant",    color: "#00D4FF", glyph: "▣", flag: "is_marketplace" },
   festdash_vendor: { label: "FestDash",    color: "#FB923C", glyph: "◆", flag: "is_festdash_vendor" },
-  driver:          { label: "Driver",      color: "#3AFFD4", glyph: "⬗", flag: "is_driver" },
+  // Shown as "Dasher" (owner, 2026-12-23): someone set as a Driver is a FestDash
+  // Dasher. The key and the is_driver flag keep their names (hidden_tags, RLS).
+  driver:          { label: "Dasher",      color: "#3AFFD4", glyph: "⬗", flag: "is_driver" },
   promoter:        { label: "Promoter",    color: "#E8FF47", glyph: "✦", flag: "is_promoter" },
   artisan:         { label: "Artisan",     color: "#FFC93C", glyph: "◈", flag: "is_artisan" },
   forager:         { label: "Forager",     color: "#7FFF6E", glyph: "❦", flag: "is_forager" },
@@ -67,7 +69,7 @@ export const MEMBER_TAGS = [
   { key: "promoter", tag: "promoter", help: "Gets a referral code and earns commission." },
   { key: "festdash_vendor", tag: "festdash_vendor", help: "Sells on FestDash." },
   { key: "vendor", tag: "vendor", help: "Approved vendor badge." },
-  { key: "driver", tag: "driver", help: "FestDash runner." },
+  { key: "driver", tag: "driver", help: "FestDash Dasher — delivers orders." },
   { key: "artisan", tag: "artisan", help: "Approved artisan." },
   { key: "forager", tag: "forager", help: "Forager badge." },
   { key: "founder", tag: "founder", help: "Founding vendor badge." },
