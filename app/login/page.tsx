@@ -34,11 +34,35 @@ export default function LoginPage() {
     setError("");
 
     const fd = new FormData(e.currentTarget);
-    const email = String(fd.get("email") || "");
+    const login = String(fd.get("username") || "").trim();
     const password = String(fd.get("password") || "");
 
+    // A username (no @) is signed in by the server, which knows its email and
+    // never sends it here. Phones save "username + password" at signup, so
+    // this is what a tap on the saved login fills in.
+    if (!login.includes("@")) {
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: login, password }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.success) {
+          // A full page load, so everything on the page picks up the new session.
+          window.location.assign(next);
+          return;
+        }
+        setError(j.error || "That didn't work. Try again, or sign in with your email.");
+      } catch {
+        setError("We couldn't reach the server. Check your connection and try again.");
+      }
+      setLoading(false);
+      return;
+    }
+
     const supabase = createClient();
-    const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+    const { error: authError } = await supabase.auth.signInWithPassword({ email: login, password });
 
     if (authError) {
       // Supabase's wording is for developers. Say what happened and what to do,
@@ -98,14 +122,20 @@ export default function LoginPage() {
           <form method="post" onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="mb-1.5 block font-dm-mono text-xs uppercase tracking-widest text-neutral-500">
-                Email
+                Email or username
               </label>
+              {/* type="text" + autoComplete="username": an email-only box refused the
+                  username a phone's password manager saved at signup. */}
               <input
-                name="email"
-                type="email"
+                name="username"
+                type="text"
+                inputMode="email"
                 required
-                autoComplete="email"
-                placeholder="you@example.com"
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="you@example.com or your_username"
                 className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-neutral-100 placeholder:text-neutral-600 outline-none transition focus:border-[#3AFFD4]/50 focus:ring-1 focus:ring-[#3AFFD4]/20"
               />
             </div>
