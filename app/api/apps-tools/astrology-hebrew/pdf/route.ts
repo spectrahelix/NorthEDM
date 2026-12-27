@@ -3,7 +3,7 @@ import { createClient } from "@/utils/supabase/server";
 import { serviceClient } from "@/utils/coordinator";
 import { getStripe } from "@/utils/stripe";
 import { safeOrigin } from "@/utils/safeRedirect";
-import { chartPdfStatus, loadChartPdfSettings, takeChartPdf } from "@/utils/chartPdf";
+import { chartPdfStatus, loadChartPdfSettings } from "@/utils/chartPdf";
 
 // Birth chart PDF pricing — see utils/chartPdf.ts. The calculation itself
 // (../calculate) is never charged for and never needs an account.
@@ -18,8 +18,8 @@ export async function GET() {
   return NextResponse.json(await chartPdfStatus(serviceClient(), user?.id));
 }
 
-// POST { action: "use" }      — take one PDF (free first, then a paid one).
 // POST { action: "checkout" } — start a card payment for one more PDF.
+// The PDF itself is made, and taken from the member's count, by ./file.
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const admin = serviceClient();
@@ -29,12 +29,6 @@ export async function POST(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in to download your PDF. Your first one is free.", signIn: true }, { status: 401 });
-
-  if (body.action === "use") {
-    const r = await takeChartPdf(admin, user.id);
-    if (r.allowed) return NextResponse.json(r);
-    return NextResponse.json({ allowed: false, needPayment: true, priceCents: settings.priceCents }, { status: 402 });
-  }
 
   if (body.action === "checkout") {
     const origin = safeOrigin(null, req.url);

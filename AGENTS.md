@@ -1165,9 +1165,23 @@ lives in `utils/numerology/` — one copy, shared with the agent skill:
   `utils/numerology/`.
 - Place search: `/api/apps-tools/astrology-hebrew/resolve-place` → OSM
   Nominatim (usage policy: ≤1 req/s, identify the app, credit OSM; throttled
-  via `request_throttle`). PDF = the browser's print-to-PDF of the same report
-  element (no server PDF worker). Nothing is stored; saved reports (spec §12)
-  are not built yet.
+  via `request_throttle`). Nothing is stored; saved reports (spec §12) are not
+  built yet.
+- **The birth chart's PDF is a real file made on the server (2026-12-27).**
+  "Download PDF" used to call `window.print()`, which is not a download on a
+  phone (an iPhone's print sheet has no "Save as PDF"; an in-app browser does
+  nothing). Now `/api/apps-tools/astrology-hebrew/pdf/file` rebuilds the
+  report from the entries (never from HTML the browser sends), draws it with
+  `reportToHtml` (`utils/numerology/reportHtml.ts`) and prints it with
+  headless Chromium (`utils/numerology/pdf.ts`: `@sparticuz/chromium` +
+  `playwright-core`, upgraded together). The page saves the file, then keeps
+  **Save PDF**, **Share or send** (the phone's share sheet, where there is
+  one) and **Print** on screen. The on-screen report and `reportToHtml` are
+  two drawings of one `Report`: a section added to one goes in the other.
+  20 PDFs per 10 minutes per address. The word and number tools still use the
+  print window. **Not solved: inside the Android app** a WebView has no
+  downloads and no share sheet, so nothing saves there; the page says to open
+  it in Chrome.
 - `utils/numerology/*.ts` import each other with `.ts` extensions
   (`allowImportingTsExtensions`) so Node can run them directly for tests and
   the skill. Keep them erasable TypeScript (no enums/namespaces).
@@ -1182,7 +1196,9 @@ lives in `utils/numerology/` — one copy, shared with the agent skill:
   counted: a member's first PDF is free, each later one costs
   `chart_pdf_price_cents` (99) by card first, and promoters, wardens and
   archons never pay (`chartPdfExempt`). `/api/apps-tools/astrology-hebrew/pdf`
-  (GET status; POST `use` / `checkout`), table `chart_pdf_uses` (service role
+  (GET status; POST `checkout`); the PDF is taken from the member's count by
+  `…/pdf/file` after the file is made, and that answer carries a one-day pass
+  so saving the same chart again isn't counted; table `chart_pdf_uses` (service role
   only; one free row per member by unique index, one row per paid Stripe
   session, `kind = chart_pdf` in the FestDash webhook). Nothing about the
   chart is stored; one chart = who/when/where (`chartKey`), so picking a
