@@ -1,4 +1,6 @@
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { BirthChartInput } from "@/utils/numerology/report";
 import { isActivePromoter } from "@/utils/brandShop";
 import { isAdminRank } from "@/utils/ranks";
 
@@ -72,4 +74,41 @@ export async function addPaidChartPdf(admin: SupabaseClient, userId: string, str
   const { error } = await admin.from("chart_pdf_uses").insert({ user_id: userId, source: "paid", stripe_session_id: stripeSessionId, price_cents: priceCents });
   // 23505 = this session was already recorded (a retried webhook).
   if (error && error.code !== "23505") throw new Error(`chart_pdf_uses insert failed: ${error.message}`);
+}
+
+/**
+ * One chart = who, when and where. The matching words picked afterwards are
+ * not part of it, so changing one never costs a second PDF. (The page keeps
+ * the same idea in its own `chartKey`.)
+ */
+export function chartKeyOf(input: BirthChartInput): string {
+  const parts = Array.isArray(input.components) ? input.components.map((c) => [c?.role, c?.original, c?.hebrew]) : [];
+  const what = JSON.stringify([
+    input.displayName ?? "", parts, input.date,
+    input.timeAccuracy === "unknown" ? null : input.time, input.timeAccuracy,
+    input.place?.lat, input.place?.lon,
+  ]);
+  return createHash("sha256").update(what).digest("hex");
+}
+
+const PASS_MS = 24 * 60 * 60 * 1000;
+const passSecret = () => process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const sign = (userId: string, key: string, exp: number) =>
+  createHmac("sha256", passSecret()).update(`chart-pdf:${userId}:${key}:${exp}`).digest("hex");
+
+/** A day's pass to save the same chart again without taking another PDF. */
+export function chartPdfToken(userId: string, key: string): string | null {
+  if (!passSecret()) return null;
+  const exp = Date.now() + PASS_MS;
+  return `${exp}.${sign(userId, key, exp)}`;
+}
+
+export function chartPdfTokenOk(token: unknown, userId: string, key: string): boolean {
+  if (typeof token !== "string" || !passSecret()) return false;
+  const [expRaw, mac] = token.split(".");
+  const exp = Number(expRaw);
+  if (!mac || !Number.isFinite(exp) || exp < Date.now()) return false;
+  const want = Buffer.from(sign(userId, key, exp));
+  const got = Buffer.from(mac);
+  return want.length === got.length && timingSafeEqual(want, got);
 }

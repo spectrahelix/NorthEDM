@@ -13,12 +13,16 @@ const TOOL_PATH = "/apps-and-tools/astrology-hebrew-numerology";
 
 // Birth chart PDF pricing (utils/chartPdf.ts): the chart on screen is always
 // free; only the PDF is counted. While the owner's switch is off, `enabled` is
-// false and Download PDF works as it always has.
+// false and Download PDF is free with no sign-in.
 type PdfStatus = { enabled: boolean; priceCents: number; signedIn: boolean; exempt: boolean; firstFree: boolean; credits: number };
 // Kept on this device only, for this tab: the entries to put back after
 // signing in or paying, and which chart's PDF has already been taken.
 const RETURN_KEY = "ne-astro-hebrew-return";
 const UNLOCK_KEY = "ne-astro-hebrew-unlocked";
+const PASS_KEY = "ne-astro-hebrew-pdf-pass";
+// A made PDF, held in this tab until the chart changes. `file` is there when
+// the phone can hand it to its share sheet (Save to Files, Messages, Mail).
+type ReadyPdf = { url: string; name: string; file: File | null; canShare: boolean };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
@@ -128,6 +132,9 @@ function BirthChart() {
   const [reportKey, setReportKey] = useState("");
   const [unlockedKey, setUnlockedKey] = useState("");
   const [justPaid, setJustPaid] = useState(false);
+  const [reportInput, setReportInput] = useState<BirthChartInput | null>(null);
+  const [pdfPass, setPdfPass] = useState("");
+  const [ready, setReady] = useState<ReadyPdf | null>(null);
 
   const loadPdfStatus = () => fetch(`${API}/pdf`).then((r) => r.json()).then((x: PdfStatus) => setPdf(x)).catch(() => {});
 
@@ -138,6 +145,7 @@ function BirthChart() {
     const t = setTimeout(() => {
       try {
         setUnlockedKey(sessionStorage.getItem(UNLOCK_KEY) || "");
+        setPdfPass(sessionStorage.getItem(PASS_KEY) || "");
         const q = new URLSearchParams(window.location.search).get("pdf");
         if (q === "paid") { setJustPaid(true); setPdfNote("Payment received. Press Download PDF to make it."); }
         if (q === "cancelled") setPdfNote("Payment cancelled. Nothing was charged.");
@@ -196,9 +204,13 @@ function BirthChart() {
     if (!src.place) { setError("Search for the birthplace and choose it from the list."); return; }
     setBusy(true);
     try {
-      const { report } = await post<{ report: Report }>({ mode: "chart", input: buildInput(choices, src) });
+      const input = buildInput(choices, src);
+      const { report } = await post<{ report: Report }>({ mode: "chart", input });
       setReport(report);
+      setReportInput(input);
       setReportKey(chartKey(src));
+      // A PDF made before this is of the chart as it was.
+      setReady((old) => { if (old) URL.revokeObjectURL(old.url); return null; });
       setPdfAsk("");
       setDirty(false); // calculated: the local draft is cleared
       requestAnimationFrame(() => document.getElementById("ne-report")?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -211,28 +223,38 @@ function BirthChart() {
 
   const keepForReturn = () => { try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ d, chosen })); } catch { /* ignore */ } };
 
-  // Download PDF. Free and uncounted while the owner's switch is off. When it
-  // is on: the server takes this member's free PDF, or one they paid for, and
-  // only then does the chart print.
+  // Download PDF: the server makes the file (the same chart, rebuilt from these
+  // entries) and it is saved like any download. A phone's print window is not
+  // a download, and inside an app's built-in browser it doesn't open at all.
+  // While the owner's switch is on the server also takes this member's free
+  // PDF, or one they paid for; saving the same chart again is not counted.
   async function downloadPdf() {
-    if (!report) return;
+    if (!report || !reportInput) return;
     setPdfAsk("");
-    if (!pdf?.enabled || unlockedKey === reportKey) { printReport(report.displayName); return; }
-    setPdfBusy(true);
     setPdfNote("");
+    setPdfBusy(true);
     try {
       for (let attempt = 0; ; attempt++) {
-        const res = await fetch(`${API}/pdf`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "use" }) });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data.allowed) {
-          setUnlockedKey(reportKey);
-          setJustPaid(false);
-          try { sessionStorage.setItem(UNLOCK_KEY, reportKey); } catch { /* ignore */ }
-          loadPdfStatus();
-          // Print once the unlocked chart has been drawn.
-          setTimeout(() => printReport(report.displayName), 80);
+        const res = await fetch(`${API}/pdf/file`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ input: reportInput, token: unlockedKey === reportKey && pdfPass ? pdfPass : undefined }),
+        });
+        if (res.ok) {
+          const blob = await res.blob();
+          const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") || "")?.[1] || "NorthEDM_Birth_Chart.pdf";
+          if (pdf?.enabled) {
+            const pass = res.headers.get("x-chart-pdf-token") || "";
+            setUnlockedKey(reportKey);
+            setPdfPass(pass);
+            setJustPaid(false);
+            try { sessionStorage.setItem(UNLOCK_KEY, reportKey); sessionStorage.setItem(PASS_KEY, pass); } catch { /* ignore */ }
+            loadPdfStatus();
+          }
+          offerPdf(blob, name);
           return;
         }
+        const data = await res.json().catch(() => ({}));
         if (res.status === 401) { setPdfAsk("signin"); return; }
         if (res.status === 402) {
           // Just back from paying: the payment can be recorded a moment after the redirect.
@@ -240,12 +262,38 @@ function BirthChart() {
           setPdfAsk("pay");
           return;
         }
-        throw new Error(data.error || "Could not prepare the PDF. Try again.");
+        throw new Error(data.error || "The PDF could not be made. Try again.");
       }
     } catch (e) {
-      setPdfNote((e as Error).message);
+      setPdfNote((e as Error).message || "The PDF could not be made. Check your connection and try again.");
     } finally {
       setPdfBusy(false);
+    }
+  }
+
+  // Start the save, and keep the file on the page: some phones only save on a
+  // tap, and the share sheet (Save to Files, Messages, Mail) always needs one.
+  function offerPdf(blob: Blob, name: string) {
+    let file: File | null = null;
+    try { file = new File([blob], name, { type: "application/pdf" }); } catch { /* very old browser */ }
+    const url = URL.createObjectURL(file ?? blob);
+    let canShare = false;
+    try { canShare = !!file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] }); } catch { /* no share sheet */ }
+    setReady((old) => { if (old) URL.revokeObjectURL(old.url); return { url, name, file, canShare }; });
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  async function sharePdf() {
+    if (!ready?.file) return;
+    try {
+      await navigator.share({ files: [ready.file], title: ready.name });
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setPdfNote("Sharing didn't open on this phone. Tap Save PDF instead.");
     }
   }
 
@@ -266,7 +314,7 @@ function BirthChart() {
 
   const pdfLocked = !!pdf?.enabled && unlockedKey !== reportKey;
   const pdfHint = !pdf?.enabled || !pdfLocked
-    ? "In the print window choose “Save as PDF”."
+    ? "Saves the chart as a PDF file. It takes a few seconds."
     : !pdf.signedIn ? "Sign in to download. Your first PDF is free."
     : pdf.exempt ? "Your PDFs are free."
     : pdf.firstFree ? "Your first PDF is free."
@@ -485,11 +533,25 @@ function BirthChart() {
         <div className={pdfLocked ? "mt-8 ne-pdf-locked" : "mt-8"}>
           <p className="ne-pdf-note">Use the Download PDF button on the page to make this chart&apos;s PDF.</p>
           <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
-            <button type="button" className={btnMain} disabled={pdfBusy} onClick={downloadPdf}>{pdfBusy ? "Preparing…" : "Download PDF"}</button>
+            <button type="button" className={btnMain} disabled={pdfBusy} onClick={downloadPdf}>{pdfBusy ? "Making your PDF…" : "Download PDF"}</button>
             <button type="button" className={btnGhost} onClick={() => document.querySelector("form")?.scrollIntoView({ behavior: "smooth" })}>Edit details</button>
             <span className="text-xs text-neutral-500">{pdfHint}</span>
           </div>
           {pdfNote && <p className="mb-4 rounded-xl bg-violet-300/10 px-3 py-2 text-sm text-violet-100 print:hidden">{pdfNote}</p>}
+          {ready && (
+            <div role="status" className="mb-4 rounded-2xl border border-violet-300/30 bg-violet-300/[0.06] p-4 text-sm text-neutral-200 print:hidden">
+              <p className="font-semibold text-violet-100">✓ Your PDF is ready.</p>
+              <p className="mt-1 text-neutral-400">If it didn&apos;t save by itself, tap Save PDF.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a href={ready.url} download={ready.name} className={`${btnMain} inline-block`}>Save PDF</a>
+                {ready.canShare && <button type="button" className={btnGhost} onClick={sharePdf}>Share or send</button>}
+                <button type="button" className={btnGhost} onClick={() => printReport(report.displayName)}>Print</button>
+              </div>
+              <p className="mt-3 text-xs text-neutral-500">
+                Nothing happens when you tap Save? You are probably inside another app, like Facebook, Instagram or the NorthEDM app. Open this page in Safari or Chrome and it will save.
+              </p>
+            </div>
+          )}
           {pdfAsk === "signin" && (
             <div className="mb-4 rounded-2xl border border-violet-300/30 bg-violet-300/[0.06] p-4 text-sm text-neutral-200 print:hidden">
               <p>Sign in to download your PDF. Your first one is free, and this chart will be here when you come back.</p>

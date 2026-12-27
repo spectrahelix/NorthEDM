@@ -25,6 +25,16 @@ const nextConfig: NextConfig = {
   // Server-made PDFs (utils/numerology/pdf.ts): headless Chromium for Vercel.
   // Loaded with plain require so its compressed browser files ship as-is.
   serverExternalPackages: ["@sparticuz/chromium", "playwright-core"],
+  // File tracing follows imports, and both packages read files they never
+  // import: playwright-core its browsers.json, @sparticuz/chromium the
+  // compressed browser in bin/. Without these the PDF route failed on Vercel
+  // with "Cannot find module …/playwright-core/browsers.json" (2026-12-27).
+  outputFileTracingIncludes: {
+    "/api/apps-tools/astrology-hebrew/pdf/file": [
+      "./node_modules/playwright-core/**/*",
+      "./node_modules/@sparticuz/chromium/**/*",
+    ],
+  },
   env: {
     NEXT_PUBLIC_SW_VERSION: SW_VERSION,
   },

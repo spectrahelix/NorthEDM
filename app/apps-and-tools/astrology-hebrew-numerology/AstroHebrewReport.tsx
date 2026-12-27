@@ -1,7 +1,8 @@
 "use client";
 
-// The report — on screen and in the PDF it is the same element, printed with
-// the browser's own PDF engine, so the two cannot drift apart.
+// The report on screen. The PDF file is a second drawing of the SAME `Report`
+// object (utils/numerology/reportHtml.ts, made on the server): a section or
+// column added here must be added there too. The Print button prints this one.
 
 import type { Report } from "@/utils/numerology/report";
 import { AstroChartWheel } from "./AstroChartWheel";
