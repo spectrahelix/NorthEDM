@@ -3,11 +3,14 @@
 // Playwright release built for Chromium 153 — upgrade the two together.
 // PDF_CHROMIUM_PATH overrides the browser (e.g. a local Playwright Chromium).
 
-import { chromium as playwright, type Browser } from "playwright-core";
+import type { Browser } from "playwright-core";
 
 let browserPromise: Promise<Browser> | null = null;
 
 async function launch(): Promise<Browser> {
+  // Loaded here, not at the top: a missing browser file must fail this one PDF
+  // with a message, not every request to the route that imports this file.
+  const { chromium: playwright } = await import("playwright-core");
   const override = process.env.PDF_CHROMIUM_PATH;
   if (override) return playwright.launch({ executablePath: override, args: ["--no-sandbox"] });
   const sparticuz = (await import("@sparticuz/chromium")).default;
