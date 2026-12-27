@@ -5,8 +5,6 @@
 
 import type { Browser } from "playwright-core";
 
-let browserPromise: Promise<Browser> | null = null;
-
 async function launch(): Promise<Browser> {
   // Loaded here, not at the top: a missing browser file must fail this one PDF
   // with a message, not every request to the route that imports this file.
@@ -21,20 +19,14 @@ async function launch(): Promise<Browser> {
   });
 }
 
-/** Reuse one browser per warm function instance; relaunch if it died. */
-async function browser(): Promise<Browser> {
-  if (browserPromise) {
-    const b = await browserPromise.catch(() => null);
-    if (b && b.isConnected()) return b;
-  }
-  browserPromise = launch();
-  return browserPromise;
-}
-
+// One browser per PDF, closed afterwards. A browser kept for the next request
+// was tried first: Vercel's Chromium runs with --single-process, where closing
+// the page takes the browser down with it, so the second PDF on a warm
+// function failed with "browser has been closed" (2026-12-27).
 export async function htmlToPdf(html: string): Promise<Buffer> {
-  const b = await browser();
-  const page = await b.newPage();
+  const b = await launch();
   try {
+    const page = await b.newPage();
     // No network: everything (fonts included) is inline. Block any request so
     // a stray URL in the content can't make the server fetch anything.
     await page.route("**/*", (route) => route.abort());
@@ -52,6 +44,6 @@ export async function htmlToPdf(html: string): Promise<Buffer> {
     });
     return Buffer.from(pdf);
   } finally {
-    await page.close().catch(() => {});
+    await b.close().catch(() => {});
   }
 }
