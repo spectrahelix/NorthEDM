@@ -2,15 +2,15 @@
 
 _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and on demand with `node scripts/site-audit.mjs`. The weekly run also opens a dated GitHub issue labeled `weekly-audit` so nothing has to be checked by hand._
 
-**Last run:** 2026-12-21 17:52 UTC
+**Last run:** 2026-12-28 18:57 UTC
 **Health:** 🟠 1 high vulnerability
 
 | Area | Result |
 | :-- | :-- |
 | Features (pages) | **110** routes (13 dynamic) |
-| API endpoints | **159** |
-| Users | **29** total · 1 new (7d) · 5 new (30d) |
-| Latest signup | 2026-12-20 (0d ago) |
+| API endpoints | **161** |
+| Users | **29** total · 0 new (7d) · 4 new (30d) |
+| Latest signup | 2026-12-20 (8d ago) |
 | Open bug/feedback reports | 0 of 13 total |
 | Security (npm audit) | 0 critical · 1 high · 3 moderate · 0 low |
 | Wiring | ✅ consistent |
@@ -138,7 +138,7 @@ _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and o
 - `/verify-email`
 - `/wook-world`
 
-## API endpoints (159)
+## API endpoints (161)
 
 - `/api/account/delete`
 - `/api/admin/artisan`
@@ -176,11 +176,13 @@ _Living report. Regenerated weekly by `.github/workflows/weekly-audit.yml` and o
 - `/api/app-testing`
 - `/api/apps-tools/astrology-hebrew/calculate`
 - `/api/apps-tools/astrology-hebrew/pdf`
+- `/api/apps-tools/astrology-hebrew/pdf/file`
 - `/api/apps-tools/astrology-hebrew/resolve-place`
 - `/api/artisan/audio`
 - `/api/artisan/audio/purchases`
 - `/api/artisan/stripe`
 - `/api/auth/forgot-password`
+- `/api/auth/login`
 - `/api/auth/resend-confirmation`
 - `/api/auth/signup`
 - `/api/avatar/purchase`
